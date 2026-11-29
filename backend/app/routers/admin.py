@@ -235,3 +235,41 @@ def get_current_admin(
         "authenticated": True,
         "username": admin,
     }
+
+
+class CreateDeviceRequest(BaseModel):
+    # Model number of the device in string format
+    # NOTE: Model number must be unique across all the products being offered
+    model: str
+    # Small description of the device, it doesn't have much purpose.
+    description: str
+
+class CreateDeviceResponse(BaseModel):
+    # Unique id derived from the model number or just unique in itself.
+    device_id: int
+
+@router.post("/create-device")
+def create_device(request: CreateDeviceRequest, response_model=CreateDeviceResponse):
+    return CreateDeviceResponse(device_id=0)
+
+class CDPRequest(BaseModel):
+    # Unique identifier referring to firmware file uploaded to the object storage
+    # The file being referred here will be distributed across the devices mentioned.
+    object_id: str
+    # List of device ids corresponding to the devices which participate in the distribution
+    devices: list[int]
+    # Priority of this update/distribution
+    priority: str
+    # Version of the firmware
+    version: str
+    # Small description of the firmware update, what is new? etc.
+    # It will be displayed on the receiving device to let the user know what is special to the update
+    description: str
+
+class CDPResponse(BaseModel):
+    # Distribution package id, this is a unique id across all the distribution packages created.
+    dp_id: int
+
+@router.post("/create-distribution-package")
+def create_distribution_package(request: CDPRequest, response_model=CDPResponse):
+    return CDPResponse(dp_id=0)
