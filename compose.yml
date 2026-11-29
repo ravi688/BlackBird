@@ -17,7 +17,7 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql
-      - ./backend/blackbird-db-init.sh:/docker-entrypoint-initdb.d/01-blackbird-db-init.sh:ro
+      - ./backend/blackbird-db-init-docker.sh:/docker-entrypoint-initdb.d/01-blackbird-db-init-docker.sh:ro
 
     container_name: blackbird-postgres
 
