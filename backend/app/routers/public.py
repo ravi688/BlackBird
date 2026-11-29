@@ -1,5 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+from app import database
 
 import json
 import base64
@@ -53,13 +54,13 @@ def decode_token(token: str) -> tuple[str, str]:
 	return payload["serial"], payload["version"]
 
 
-def get_latest_firmware_details(mode: str) -> tuple[str, str, str]:
-	return "1.0.1", "high", "https://cdn.heliumbyte.com/hb-ipkvm-hk-001-r1-1.0.1.bin"
-
 @router.post("/check-for-update", response_model=CFUResponse)
 async def check_for_update(request: CFURequest):
 	token = encode_token(request.serial, request.version)
-	version, priority, link = get_latest_firmware_details(request.model)
+	try:
+		version, priority, link = database.get_latest_firmware_details(request.model)
+	except:
+		raise HTTPException(status_code=404, detail="Unkown device model")
 	return CFUResponse(
 			version=version,
 			priority=priority,
