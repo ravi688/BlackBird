@@ -68,6 +68,12 @@ async def check_for_update(request: CFURequest):
 			link=link
 			)
 
+class DUSRequest(BaseModel):
+	# Tracking token created by create_token()
+	tracking_token: str
+	# Status of the device currently being updated
+	status: str
+
 @router.post("/device-update-status")
-async def device_update_status():
+async def device_update_status(request: DUSRequest):
 	return { "message" : "ok" }
