@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 
@@ -16,7 +16,7 @@ interface Admin {
 
 function RedirectIfLoggedIn() {
     const [status, setStatus] = useState<"loading" | "authorized" | "unauthorized">("loading");
-    const [admin, setAdmin] = useState<Admin | null>(null);
+    const [, setAdmin] = useState<Admin | null>(null);
 
     useEffect(() => {
         const verifySession = async() => {

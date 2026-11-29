@@ -11,7 +11,8 @@ export default function DashboardPage() {
 	return (
 		<div>
 			<h1> This is Dashboard</h1>
-			<p>Logged in as: {username}</p>
+			<p>Authenticated: {authenticated}</p>
+			<p>Logged in as:  {username}</p>
 		</div>
 	);
 }
