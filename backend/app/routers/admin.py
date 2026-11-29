@@ -235,12 +235,3 @@ def get_current_admin(
         "authenticated": True,
         "username": admin,
     }
-
-
-@router.get("/admin/dashboard")
-def dashboard(
-    admin: str = Depends(authenticate_admin),
-):
-    return {
-        "message": "Welcome to admin dashboard",
-    }
