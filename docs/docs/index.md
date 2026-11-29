@@ -1,4 +1,74 @@
 # BlackBird
-BlackBird is a over the air update infrastructure solution for your IoT and other hardware-software projects.
+Over the air update infrastructure software
 
-TODO
+## Environment configuration
+Create a `.env` file inside root directory. Put the following values inside it, pleases replace the passwords:
+```
+ADMIN_USERNAME='admin'
+ADMIN_PASSWORD_HASH='example-hash'
+
+
+POSTGRES_ADMIN_PASSWORD=admin_secret
+
+BLACKBIRD_DB_USER='blackbird'
+BLACKBIRD_DB_NAME='blackbird_db'
+BLACKBIRD_DB_PASSWORD='secret'
+```
+
+For creating the admin password hash (`ADMIN_PASSWORD_HASH`), do this
+```
+python -c "from pwdlib import PasswordHash; print(PasswordHash.recommended().hash('YourPassword'))"
+```
+Now after creating the `.env` file, source it:
+```
+source .env
+```
+
+## Database
+```
+sudo ./blackbird-db-init.sh
+```
+OR
+```
+sudo BLACKBIRD_DB_PASSWORD=override ./blackbird-db-init.sh
+```
+
+## Backend
+```
+cd blackbird/backend
+python3 -m venv .python_env
+source .python_env/bin/activate
+
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+You will have swag ui available at `http://localhost:8000/docs'`
+
+
+## Frontend
+```
+cd blackbird/frontend/blackbird
+npm install
+npm run dev -- --host 0.0.0.0 --port 3000
+```
+> [!NOTE]
+> Make sure to run the following commands to build and perform lint checks for any type or semantic errors in your typescript code.
+```
+npm run build
+npm run lint
+```
+
+## Docker
+```
+cd blackbird
+docker compose up --build --force-recreate
+```
+### Cleaning docker volumes
+Just in case something goes wrong, do this:
+```
+docker compose down -v
+docker compose up --build --force-recreate
+```
+
+## License
+MIT
