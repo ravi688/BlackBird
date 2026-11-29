@@ -1,14 +1,45 @@
 services:
 
+  postgres:
+    image: postgres:18
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blackbird -d blackbird_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      POSTGRES_DB: postgres
+      BLACKBIRD_DB_USER: ${BLACKBIRD_DB_USER}
+      BLACKBIRD_DB_NAME: ${BLACKBIRD_DB_NAME}
+      BLACKBIRD_DB_PASSWORD: ${BLACKBIRD_DB_PASSWORD}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./backend/blackbird-db-init.sh:/docker-entrypoint-initdb.d/01-blackbird-db-init.sh:ro
+
+    container_name: blackbird-postgres
+
+    restart: unless-stopped
+
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
+      DATABASE_URL: postgresql+psycopg://${BLACKBIRD_DB_USER}:${BLACKBIRD_DB_PASSWORD}@postgres:5432/${BLACKBIRD_DB_NAME}
 
     container_name: blackbird-backend
 
     ports:
       - "8000:8000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
 
     restart: unless-stopped
 
@@ -26,3 +57,6 @@ services:
       - backend
 
     restart: unless-stopped
+
+volumes:
+  postgres_data:
