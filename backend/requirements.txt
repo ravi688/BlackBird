@@ -3,3 +3,4 @@ uvicorn[standard]
 sqlalchemy
 pwdlib[argon2]
 python-dotenv
+psycopg[binary]

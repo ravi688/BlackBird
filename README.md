@@ -2,11 +2,35 @@
 Over the air update infrastructure software
 
 ## Environment configuration
-Create a `.env` file inside `blackbird/backend` directory. Put values of `ADMIN_USERNAME`, and `ADMIN_PASSWORD_HASH`, this is required for admin credentials to check against.
+Create a `.env` file inside root directory. Put the following values inside it, pleases replace the passwords:
+```
+ADMIN_USERNAME='admin'
+ADMIN_PASSWORD_HASH='example-hash'
 
-For creating the password hash, do this
+
+POSTGRES_ADMIN_PASSWORD=admin_secret
+
+BLACKBIRD_DB_USER='blackbird'
+BLACKBIRD_DB_NAME='blackbird_db'
+BLACKBIRD_DB_PASSWORD='secret'
+```
+
+For creating the admin password hash (`ADMIN_PASSWORD_HASH`), do this
 ```
 python -c "from pwdlib import PasswordHash; print(PasswordHash.recommended().hash('YourPassword'))"
+```
+Now after creating the `.env` file, source it:
+```
+source .env
+```
+
+## Database
+```
+sudo ./blackbird-db-init.sh
+```
+OR
+```
+sudo BLACKBIRD_DB_PASSWORD=override ./blackbird-db-init.sh
 ```
 
 ## Backend
@@ -37,6 +61,12 @@ npm run lint
 ## Docker
 ```
 cd blackbird
+docker compose up --build --force-recreate
+```
+### Cleaning docker volumes
+Just in case something goes wrong, do this:
+```
+docker compose down -v
 docker compose up --build --force-recreate
 ```
 
