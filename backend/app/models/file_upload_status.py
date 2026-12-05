@@ -11,6 +11,11 @@ class FileUploadStatus(database_core.Base):
         primary_key=True
     )
 
+    object_key: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False
+    )
+
     status: Mapped[str] = mapped_column(
         String(20),
         nullable=False

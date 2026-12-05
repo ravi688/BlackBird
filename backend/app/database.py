@@ -20,9 +20,13 @@ def get_latest_firmware_details(model: str) -> tuple[str, str, str]:
             firmware.firmware_url
             )
 
-def add_file_upload_status(object_id: str, status: str):
+def add_file_upload_status(object_id: str, object_key: str, status: str):
     with database_core.SessionLocal() as session:
-        new_row = FileUploadStatus(object_id=object_id, status=status)
+        new_row = FileUploadStatus(
+            object_id=object_id,
+            object_key=object_key,
+            status=status
+            )
         session.add(new_row)
         session.commit()
         return

@@ -252,7 +252,7 @@ def upload(request: UploadRequest, response_model=UploadResponse, admin: str = D
     object_id, object_key = generate_object_id_and_key(request.filename)
     expires_in: int = 600
     upload_url = objectstorage.generate_presigned_url(object_key, expires_in)
-    database.add_file_upload_status(object_id, status="pending")
+    database.add_file_upload_status(object_id, object_key, status="pending")
     return UploadResponse(
         object_id = object_id,
         upload_url = upload_url,
