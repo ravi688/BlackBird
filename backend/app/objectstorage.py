@@ -1,7 +1,4 @@
 import os
-import sys
-import argparse
-from pathlib import Path
 
 import boto3
 from botocore.exceptions import ClientError, BotoCoreError
