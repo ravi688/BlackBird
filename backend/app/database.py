@@ -8,7 +8,7 @@ from sqlalchemy import String, Text, DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
-from sqlalchemy import select
+from sqlalchemy import select, update, delete
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
@@ -60,6 +60,19 @@ class FirmwareRegistry(Base):
         nullable=False
     )
 
+class FileUploadStatus(Base):
+    __tablename__ = "file_upload_status"
+
+    object_id: Mapped[str] = mapped_column(
+        String(100),
+        primary_key=True
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False
+    )
+
     
 def init_db():
     Base.metadata.create_all(bind=engine)
@@ -80,3 +93,32 @@ def get_latest_firmware_details(model: str) -> tuple[str, str, str]:
             firmware.urgency.lower(),
             firmware.firmware_url
             )
+
+def add_file_upload_status(object_id: str, status: str):
+    with SessionLocal() as session:
+        new_row = FileUploadStatus(object_id=object_id, status=status)
+        session.add(new_row)
+        session.commit()
+        return
+
+def remove_file_upload_status(object_id: str):
+    with SessionLocal() as session:
+        statement = delete(FileUploadStatus).where(FileUploadStatus.object_id == object_id)
+        result = session.execute(statement)
+        session.commit()
+
+        if result.rowcount == 0:
+            raise LookupError("No row found with that object_id.")
+
+        return
+
+def update_file_upload_status(object_id: str, status: str):
+    with SessionLocal() as session:
+        statement = update(FileUploadStatus).where(FileUploadStatus.object_id == object_id).values(status=status)
+        result = session.execute(statement)
+        session.commit()
+
+        if result.rowcount == 0:
+            raise LookupError("No row found with that object_id.")
+
+        return

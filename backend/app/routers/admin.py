@@ -236,6 +236,59 @@ def get_current_admin(
         "username": admin,
     }
 
+import uuid
+from app import database
+from app import objectstorage
+
+class UploadRequest(BaseModel):
+    # Filename of the the file to be uploaded
+    filename: str
+    # Content type of the file (binary?)
+    content_type: str
+    # Size of the file in number of bytes
+    size: int
+
+class UploadResponse(BaseModel):
+    # Unique id per object being uploaded
+    object_id: str
+    # Presigned url generated for uploading the file
+    upload_url: str
+    # A unique key to identify each object uploaded in the object storage uniquely
+    # Note: It is as unique as 'object_id' is, as this also contains 'object_id' 
+    object_key: str
+    # The upload_url (presigned url) expires in this many seconds
+    expires_in: int
+
+def generate_object_id_and_key(filename: str) -> tuple[str, str]:
+    id = str(uuid.uuid7())
+    key = f"{id}.{filename}"
+    return id, key
+
+@router.post("/upload")
+def upload(request: UploadRequest, response_model=UploadResponse, admin: str = Depends(authenticate_admin)):
+    object_id, object_key = generate_object_id_and_key(request.filename)
+    expires_in: int = 600
+    upload_url = objectstorage.generate_presigned_url(object_key, expires_in)
+    database.add_file_upload_status(object_id, status="pending")
+    return UploadResponse(
+        object_id = object_id,
+        upload_url = upload_url,
+        object_key = object_key,
+        expires_in = expires_in
+    )
+
+class UploadStatusRequest(BaseModel):
+    object_id: str
+    # Possible values: "completed"
+    status: str
+
+@router.post("/upload-status")
+def upload_status(request: UploadStatusRequest, admin: str = Depends(authenticate_admin)):
+    try:
+        database.update_file_upload_status(request.object_id, status=request.status)
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=f"{e}")
+    return { "message" : "ok" }
 
 class CreateDeviceRequest(BaseModel):
     # Model number of the device in string format
