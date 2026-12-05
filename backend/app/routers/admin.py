@@ -14,10 +14,18 @@ from fastapi import (
     HTTPException,
     Depends,
 )
-from pydantic import BaseModel
 from pwdlib import PasswordHash
-from dotenv import load_dotenv
 
+from app.schemas.admin import (
+    LoginRequest,
+    UploadRequest,
+    UploadResponse,
+    UploadStatusRequest,
+    CreateDeviceRequest,
+    CreateDeviceResponse,
+    CDPRequest,
+    CDPResponse
+    )
 
 router = APIRouter(
 	prefix="/admin",
@@ -170,12 +178,6 @@ def authenticate_admin(
 # --------------------------------------------------
 # API endpoints
 # --------------------------------------------------
-
-class LoginRequest(BaseModel):
-    username: str
-    password: str
-
-
 @router.post("/login")
 def login(data: LoginRequest, response: Response):
 
@@ -240,25 +242,6 @@ import uuid
 from app import database
 from app import objectstorage
 
-class UploadRequest(BaseModel):
-    # Filename of the the file to be uploaded
-    filename: str
-    # Content type of the file (binary?)
-    content_type: str
-    # Size of the file in number of bytes
-    size: int
-
-class UploadResponse(BaseModel):
-    # Unique id per object being uploaded
-    object_id: str
-    # Presigned url generated for uploading the file
-    upload_url: str
-    # A unique key to identify each object uploaded in the object storage uniquely
-    # Note: It is as unique as 'object_id' is, as this also contains 'object_id' 
-    object_key: str
-    # The upload_url (presigned url) expires in this many seconds
-    expires_in: int
-
 def generate_object_id_and_key(filename: str) -> tuple[str, str]:
     id = str(uuid.uuid7())
     key = f"{id}.{filename}"
@@ -277,11 +260,6 @@ def upload(request: UploadRequest, response_model=UploadResponse, admin: str = D
         expires_in = expires_in
     )
 
-class UploadStatusRequest(BaseModel):
-    object_id: str
-    # Possible values: "completed"
-    status: str
-
 @router.post("/upload-status")
 def upload_status(request: UploadStatusRequest, admin: str = Depends(authenticate_admin)):
     try:
@@ -290,38 +268,9 @@ def upload_status(request: UploadStatusRequest, admin: str = Depends(authenticat
         raise HTTPException(status_code=404, detail=f"{e}")
     return { "message" : "ok" }
 
-class CreateDeviceRequest(BaseModel):
-    # Model number of the device in string format
-    # NOTE: Model number must be unique across all the products being offered
-    model: str
-    # Small description of the device, it doesn't have much purpose.
-    description: str
-
-class CreateDeviceResponse(BaseModel):
-    # Unique id derived from the model number or just unique in itself.
-    device_id: int
-
 @router.post("/create-device")
 def create_device(request: CreateDeviceRequest, response_model=CreateDeviceResponse):
     return CreateDeviceResponse(device_id=0)
-
-class CDPRequest(BaseModel):
-    # Unique identifier referring to firmware file uploaded to the object storage
-    # The file being referred here will be distributed across the devices mentioned.
-    object_id: str
-    # List of device ids corresponding to the devices which participate in the distribution
-    devices: list[int]
-    # Priority of this update/distribution
-    priority: str
-    # Version of the firmware
-    version: str
-    # Small description of the firmware update, what is new? etc.
-    # It will be displayed on the receiving device to let the user know what is special to the update
-    description: str
-
-class CDPResponse(BaseModel):
-    # Distribution package id, this is a unique id across all the distribution packages created.
-    dp_id: int
 
 @router.post("/create-distribution-package")
 def create_distribution_package(request: CDPRequest, response_model=CDPResponse):
