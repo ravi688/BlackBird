@@ -39,13 +39,28 @@ class CreateDeviceResponse(BaseModel):
     # Unique id derived from the model number or just unique in itself.
     device_id: int
 
+# Create Compatibility Group Request
+class CCGRequest(BaseModel):
+    # This should be a unique string across all the compatibility group id names
+    group_id: str
+    # Small description of this compatibility group
+    description: str
+
+# Create Compatibility Group Mapping Request
+class CCGMRequest(BaseModel):
+    # Valid group id, it should exist in the Compatibility Groups Table
+    group_id: str
+    # Valid hardware model number, it should exist in the Hardware Models Table
+    model: str
+
 class CDPRequest(BaseModel):
     # Unique identifier referring to firmware file uploaded to the object storage
     # The file being referred here will be distributed across the devices mentioned.
     object_id: str
-    # List of device ids corresponding to the devices which participate in the distribution
-    devices: list[int]
+    # Valid compatibility group id
+    group_id: str
     # Priority of this update/distribution
+    # Possible values: High, Medium, Low
     priority: str
     # Version of the firmware
     version: str

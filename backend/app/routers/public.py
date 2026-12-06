@@ -4,6 +4,7 @@ import json
 import base64
 
 from app import database
+from app import objectstorage
 from app.schemas.public import (
 	CFURequest,
 	CFUResponse,
@@ -41,17 +42,29 @@ def decode_token(token: str) -> tuple[str, str]:
 
 @router.post("/check-for-update", response_model=CFUResponse)
 async def check_for_update(request: CFURequest):
-	token = encode_token(request.serial, request.version)
 	try:
-		version, priority, link = database.get_latest_firmware_details(request.model)
+		version, priority, description = database.get_latest_firmware_details(request.model)
 	except:
 		raise HTTPException(status_code=404, detail="Unkown device model")
 	return CFUResponse(
 			version=version,
 			priority=priority,
-			tracking_token=token,
-			link=link
+			description=description
 			)
+
+@router.post("/update", response_model=UpdateResponse)
+async def update(request: UpdateRequest):
+	try:
+		object_key = database.get_firmware_object_key(request.model, request.version)
+	except:
+		raise HTTPException(status=404, detail="No such firmware object file exist")
+	token = encode_token(request.serial, request.version)
+	expires_in: int = 600
+	presigned_url = objectstorage.generate_presigned_url_for_download(object_key, expires_in)
+	return UpdateResponse(
+		tracking_token=token,
+		link=presigned_url
+		)
 
 @router.post("/device-update-status")
 async def device_update_status(request: DUSRequest):

@@ -6,12 +6,27 @@ from sqlalchemy.sql import func
 
 from app import database_core
 
-class DistributionPackageRegistry(database_core.Base):
-    __tablename__ = "firmware_registry"
+class Priority(enum.Enum):
+    HIGH="High"
+    MEDIUM="Medium"
+    LOW="Low"
 
-    device_model_number: Mapped[str] = mapped_column(
-        String(100),
-        primary_key=True
+class DistributionPackageRegistry(database_core.Base):
+    __tablename__ = "distribution_package_registry"
+
+    # Distribution Package ID
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True
+    )
+
+    # Compatibility Group ID
+    compatiblity_group_id: Mapped[str] = mapped_column(
+        String(255),
+        ForeignKey("compatibility_groups.group_id"),
+        nullable=False,
+        index=True
     )
 
     firmware_version: Mapped[str] = mapped_column(
@@ -19,12 +34,18 @@ class DistributionPackageRegistry(database_core.Base):
         nullable=False
     )
 
-    urgency: Mapped[str] = mapped_column(
-        String(20),
+    priority: Mapped[Priority] = mapped_column(
+        Enum(Priority),
+        nullable=False,
+        default=Priority.MEDIUM
+    )
+
+    firmware_object_id: Mapped[str] = mapped_column(
+        String(512),
         nullable=False
     )
 
-    firmware_url: Mapped[str] = mapped_column(
+    description: Mapped[str] = mapped_column(
         Text,
         nullable=False
     )
