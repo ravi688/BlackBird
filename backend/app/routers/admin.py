@@ -274,7 +274,7 @@ def upload_status(request: UploadStatusRequest, admin: str = Depends(authenticat
 def create_device(request: CreateDeviceRequest, response_model=CreateDeviceResponse):
     try:
         device_id: int = database.add_hardware_model(request.model, request.description)
-    except Exception as e:
+    except ValueError as e:
         raise HTTPException(status_code=403, detail=f"{e}")
     return CreateDeviceResponse(device_id=device_id)
 
@@ -290,8 +290,8 @@ def create_compatibility_group(request: CCGRequest):
 def create_compatibility_group_mapping(request: CCGMRequest):
     try:
         database.add_compatibility_group_mapping(request.group_id, request.model)
-    except Exception as e:
-        raise HTTPException(status=403, detail=f"{e}")
+    except ValueError as e:
+        raise HTTPException(status_code=403, detail=f"{e}")
     return { "message" : "ok" }
 
 @router.post("/distribution-packages")
@@ -306,10 +306,10 @@ def create_distribution_package(request: CDPRequest, response_model=CDPResponse)
                     request.version,
                     request.description
                 )
-    except Exception as e:
+    except ValueError as e:
         raise HTTPException(status_code=403, detail=f"{e}")
     try:
         database.update_latest_distribution_package(request.group_id, id)
-    except Exception as e:
+    except ValueError as e:
         raise HTTPException(status_code=403, detail=f"{e}")
     return { "message" : "ok" }

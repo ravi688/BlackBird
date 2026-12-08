@@ -8,7 +8,9 @@ from app import objectstorage
 from app.schemas.public import (
 	CFURequest,
 	CFUResponse,
-	DUSRequest
+	DUSRequest,
+	UpdateRequest,
+	UpdateResponse
 	)
 
 router = APIRouter(

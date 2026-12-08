@@ -15,8 +15,8 @@ class LatestDistributionPackage(database_core.Base):
     )
 
     # Distribution Package ID (Foreign Key)
-    distribution_package_id: Mapped[int] = mapped_column(
+    distribution_package_id: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("distribution_package_registry.id"),
-        nullable=False
+        nullable=True
     )

@@ -7,20 +7,21 @@ from app.models.hardware_models import HardwareModel
 from app.models.compatibility_groups import CompatibilityGroup
 from app.models.distribution_package_registry import DistributionPackageRegistry
 from app.models.latest_distribution_packages import LatestDistributionPackage
+from app.models.compatibility_group_mappings import CompatibilityGroupMapping
 
 def get_group_for_model(session, model_name: str) -> str | None:
-    stmt = select(CompatibilityGroupMapping.compatibility_group_id)
-            .where(CompatibilityGroupMapping.hardware_model_number == model_name)
+    stmt = (select(CompatibilityGroupMapping.compatibility_group_id)
+            .where(CompatibilityGroupMapping.hardware_model_number == model_name))
     return session.execute(stmt).scalar_one_or_none()
 
 def get_distribution_package_for_group(session, group_id: str) -> DistributionPackageRegistry:
-        stmt = select(LatestDistributionPackage.distribution_package_id)
-                .where(LatestDistributionPackage.compatiblity_group_id == group_id)
+        stmt = (select(LatestDistributionPackage.distribution_package_id)
+                .where(LatestDistributionPackage.compatiblity_group_id == group_id))
         package_id = session.execute(stmt).scalar_one_or_none()
         if package_id is None:
             raise LookupError("No distribution package id found for the given compatibility group")
-        stmt = select(DistributionPackageRegistry)
-                .where(DistributionPackageRegistry.id == package_id)
+        stmt = (select(DistributionPackageRegistry)
+                .where(DistributionPackageRegistry.id == package_id))
         package = session.execute(stmt).scalar_one_or_none()
         if package is None:
             raise LookupError("No distribution package found with the given distribution package id")
@@ -43,8 +44,8 @@ def get_latest_firmware_details(model: str) -> tuple[str, str, str]:
             )
 
 def get_firmware_object_key_from_id(session, object_id) -> str:
-    stmt = select(FileUploadStatus.object_key)
-            .where(FileUploadStatus.object_id == object_id)
+    stmt = (select(FileUploadStatus.object_key)
+            .where(FileUploadStatus.object_id == object_id))
     object_key = session.execute(stmt).scalar_one_or_none()
     if object_key is None:
         raise LookupError("No object_key exists for given object_id")
@@ -138,6 +139,33 @@ def add_compatibility_group(group_id: str, desc: str):
             raise ValueError("Compatibility Group with the same name already exists")
         return
 
+def add_compatibility_group_mapping(group_id: str, model: str):
+    with database_core.SessionLocal() as session:
+        # Ensure that group_id exists
+        stmt = select(CompatibilityGroup).where(CompatibilityGroup.group_id == group_id)
+        group = session.execute(stmt).scalar_one_or_none()
+        if group is None:
+            raise ValueError(f"No compatibility group exists with name {group_id}")
+        # Ensure that hardware model name exists
+        stmt = select(HardwareModel).where(HardwareModel.model_name == model)
+        res = session.execute(stmt).scalar_one_or_none()
+        if res is None:
+            raise ValueError(f"No hardware model exist with name {model}")
+        # Ensure that no earlier mapping is associated with the provided model name
+        stmt = (select(CompatibilityGroupMapping)
+                .where(CompatibilityGroupMapping.hardware_model_number == model))
+        mapping = session.execute(stmt).scalar_one_or_none()
+        if mapping is not None:
+            raise ValueError("Model name already has mapping to a compatibility group")
+        # Create a mapping
+        new_row = CompatibilityGroupMapping(
+                        compatibility_group_id=group_id,
+                        hardware_model_number=model
+                    )
+        session.add(new_row)
+        session.commit()
+        return
+
 def add_distribution_package(
     object_id: str,
     group_id: str,
@@ -156,22 +184,18 @@ def add_distribution_package(
         session.commit()
         return new_row.id
 
-    statement = update(FileUploadStatus).where(FileUploadStatus.object_id == object_id).values(status=status)
-        result = session.execute(statement)
-        session.commit()
-
-        if result.rowcount == 0:
-            raise LookupError("No row found with that object_id.")
-
-
 def update_latest_distribution_package(group_id: str, package_id: int):
     with database_core.SessionLocal() as session:
-        stmt = select(LatestDistributionPackage).where(LatestDistributionPackage.compatiblity_group_id == group_id)
-        result = session.execute(stmt).scalar_one_or_none()
-        if result is not None:
-            result.distribution_package_id = package_id
-            session.commit()
-            return
-        else:
-            raise LookupError("No row exists with the given compatibility group name/id")
+        stmt = select(LatestDistributionPackage).where(
+            LatestDistributionPackage.compatibility_group_id == group_id
+        )
 
+        result = session.execute(stmt).scalar_one_or_none()
+
+        if result is None:
+            raise LookupError(
+                f"No distribution package entry exists for compatibility group: {group_id}"
+            )
+
+        result.distribution_package_id = package_id
+        session.commit()

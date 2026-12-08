@@ -12,7 +12,7 @@ class CFUResponse(BaseModel):
 	# Latest available firmware version
 	version: str
 	# How urgent the new firmware needs to be installed
-	priority: str,
+	priority: str
 	# Small description about the update
 	description: str
 

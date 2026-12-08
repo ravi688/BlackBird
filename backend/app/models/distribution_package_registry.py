@@ -1,6 +1,9 @@
 from datetime import datetime
+import enum
 
-from sqlalchemy import String, Text, DateTime
+from sqlalchemy import Enum as SQLAlchemyEnum
+
+from sqlalchemy import String, Text, Integer, DateTime, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -35,7 +38,7 @@ class DistributionPackageRegistry(database_core.Base):
     )
 
     priority: Mapped[Priority] = mapped_column(
-        Enum(Priority),
+        SQLAlchemyEnum(Priority),
         nullable=False,
         default=Priority.MEDIUM
     )
