@@ -92,7 +92,7 @@ function ProtectedRoute() {
 function LoginPage() {
     const [isSuccess, setIsSuccess] = useState<boolean>(false);
     const handleLogin = async (username: string, password: string) => {
-        const response = await fetch(`/api/admin/login`, {
+        const response = await fetch(`/api/admin_auth/login`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
