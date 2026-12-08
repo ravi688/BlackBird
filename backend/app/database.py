@@ -16,7 +16,7 @@ def get_group_for_model(session, model_name: str) -> str | None:
 
 def get_distribution_package_for_group(session, group_id: str) -> DistributionPackageRegistry:
         stmt = (select(LatestDistributionPackage.distribution_package_id)
-                .where(LatestDistributionPackage.compatiblity_group_id == group_id))
+                .where(LatestDistributionPackage.compatibility_group_id == group_id))
         package_id = session.execute(stmt).scalar_one_or_none()
         if package_id is None:
             raise LookupError("No distribution package id found for the given compatibility group")
@@ -39,7 +39,7 @@ def get_latest_firmware_details(model: str) -> tuple[str, str, str]:
         package = get_distribution_package_for_model(session, model)
         return (
                 package.firmware_version,
-                package.priority.lower(),
+                package.priority.value,
                 package.description
             )
 

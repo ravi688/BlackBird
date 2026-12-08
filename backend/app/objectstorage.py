@@ -75,8 +75,7 @@ def generate_presigned_url_for_download(key: str, expires: int) -> str:
             ClientMethod="get_object",
             Params={
                 "Bucket": R2_BUCKET,
-                "Key": key,
-                "ContentType" : "application/octet-stream"
+                "Key": key
             },
             ExpiresIn=expires
         )

@@ -46,8 +46,8 @@ def decode_token(token: str) -> tuple[str, str]:
 async def check_for_update(request: CFURequest):
 	try:
 		version, priority, description = database.get_latest_firmware_details(request.model)
-	except:
-		raise HTTPException(status_code=404, detail="Unkown device model")
+	except (ValueError, LookupError) as e:
+		raise HTTPException(status_code=404, detail=f"{e}")
 	return CFUResponse(
 			version=version,
 			priority=priority,
@@ -58,8 +58,8 @@ async def check_for_update(request: CFURequest):
 async def update(request: UpdateRequest):
 	try:
 		object_key = database.get_firmware_object_key(request.model, request.version)
-	except:
-		raise HTTPException(status=404, detail="No such firmware object file exist")
+	except (ValueError, LookupError) as e:
+		raise HTTPException(status_code=404, detail=f"{e}")
 	token = encode_token(request.serial, request.version)
 	expires_in: int = 600
 	presigned_url = objectstorage.generate_presigned_url_for_download(object_key, expires_in)
