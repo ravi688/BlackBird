@@ -1,34 +1,22 @@
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
-from app import database
 
 import json
 import base64
+
+from app import database
+from app import objectstorage
+from app.schemas.public import (
+	CFURequest,
+	CFUResponse,
+	DUSRequest,
+	UpdateRequest,
+	UpdateResponse
+	)
 
 router = APIRouter(
 	prefix="/public",
 	tags=["Public"]
 	)
-
-
-class CFURequest(BaseModel):
-	# Model number of the device requesting for firmware update
-	model: str
-	# Current version of the firmware
-	version: str
-	# Serial number of the device unit
-	serial: str
-
-class CFUResponse(BaseModel):
-	# Latest available firmware version
-	version: str
-	# How urgent the new firmware needs to be installed
-	priority: str
-	# Unique tracking token encoding version, and serial number
-	# The client has to send its progress update along with this tracking_token
-	tracking_token: str
-	# Link to the firmware file which can be downloaded by the client
-	link: str
 
 # Params:
 # 	serial: serial number of the device
@@ -56,23 +44,29 @@ def decode_token(token: str) -> tuple[str, str]:
 
 @router.post("/check-for-update", response_model=CFUResponse)
 async def check_for_update(request: CFURequest):
-	token = encode_token(request.serial, request.version)
 	try:
-		version, priority, link = database.get_latest_firmware_details(request.model)
-	except:
-		raise HTTPException(status_code=404, detail="Unkown device model")
+		version, priority, description = database.get_latest_firmware_details(request.model)
+	except (ValueError, LookupError) as e:
+		raise HTTPException(status_code=404, detail=f"{e}")
 	return CFUResponse(
 			version=version,
 			priority=priority,
-			tracking_token=token,
-			link=link
+			description=description
 			)
 
-class DUSRequest(BaseModel):
-	# Tracking token created by create_token()
-	tracking_token: str
-	# Status of the device currently being updated
-	status: str
+@router.post("/update", response_model=UpdateResponse)
+async def update(request: UpdateRequest):
+	try:
+		object_key = database.get_firmware_object_key(request.model, request.version)
+	except (ValueError, LookupError) as e:
+		raise HTTPException(status_code=404, detail=f"{e}")
+	token = encode_token(request.serial, request.version)
+	expires_in: int = 600
+	presigned_url = objectstorage.generate_presigned_url_for_download(object_key, expires_in)
+	return UpdateResponse(
+		tracking_token=token,
+		link=presigned_url
+		)
 
 @router.post("/device-update-status")
 async def device_update_status(request: DUSRequest):

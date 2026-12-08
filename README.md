@@ -13,6 +13,10 @@ POSTGRES_ADMIN_PASSWORD=admin_secret
 BLACKBIRD_DB_USER='blackbird'
 BLACKBIRD_DB_NAME='blackbird_db'
 BLACKBIRD_DB_PASSWORD='secret'
+
+R2_ACCOUNT_ID='your r2 account id'
+R2_ACCESS_KEY_ID='your access key id for the r2 instance'
+R2_SECRET_ACCESS_KEY='your secret access key id for the r2 instance'
 ```
 
 For creating the admin password hash (`ADMIN_PASSWORD_HASH`), do this
@@ -25,6 +29,12 @@ source .env
 ```
 
 ## Database
+### Install postgres
+```
+sudou apt update
+sudo apt install postgresql postgresql-contrib
+```
+### Initialize
 ```
 sudo ./blackbird-db-init.sh
 ```

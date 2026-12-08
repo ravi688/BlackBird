@@ -15,3 +15,4 @@ su - postgres -c "createdb -O $DB_USER $DB_NAME"
 
 # Grant privileges
 su - postgres -c "psql -c \"GRANT ALL PRIVILEGES ON DATABASE $DB_NAME TO $DB_USER;\""
+su - postgres -c "psql -c \"GRANT USAGE, CREATE ON SCHEMA public TO $DB_USER;\""

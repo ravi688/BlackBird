@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.routers import admin, public
-from app.database import init_db
+from app.database_core import init_db
 
 
 @asynccontextmanager
