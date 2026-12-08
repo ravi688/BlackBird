@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
-from app.routers import admin, public
+from app.routers import admin_auth, admin, public
 from app.database_core import init_db
 
 
@@ -18,5 +18,6 @@ app = FastAPI(
         lifespan=lifespan
         )
 
+app.include_router(admin_auth.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
 app.include_router(public.router, prefix="/api")
