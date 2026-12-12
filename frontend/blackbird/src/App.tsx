@@ -7,6 +7,11 @@ import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom
 import LoginPage from "./Pages/LoginPage.tsx";
 import DashboardPage from './Pages/DashboardPage.tsx';
 
+import Home from './Pages/DashboardDetails/Home.tsx';
+import Models from './Pages/DashboardDetails/Models.tsx';
+import CompatibilityGroups from './Pages/DashboardDetails/CompatibilityGroups.tsx';
+import DistributionPackages from './Pages/DashboardDetails/DistributionPackages.tsx';
+
 import './App.css';
 
 interface Admin {
@@ -94,11 +99,17 @@ function App() {
         <BrowserRouter>
             <Routes>
                 <Route path="/" element={<Navigate to="/login" replace />} />
+                <Route path="/dashboard" element={<Navigate to="/dashboard/home" replace />} />
                 <Route element={<RedirectIfLoggedIn />}>
                     <Route path="/login" element={<LoginPage />} />
                 </Route>
                 <Route element={<ProtectedRoute />}>
-                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/dashboard" element={<DashboardPage />} >
+                        <Route path="home" element={<Home />}/>
+                        <Route path="models" element={<Models />}/>
+                        <Route path="compatibility-groups" element={<CompatibilityGroups />}/>
+                        <Route path="distribution-packages" element={<DistributionPackages />}/>
+                    </Route>
                 </Route>
             </Routes>
         </BrowserRouter>

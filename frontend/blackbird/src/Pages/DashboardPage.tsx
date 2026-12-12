@@ -1,3 +1,10 @@
+import { Outlet } from "react-router-dom";
+
+import Sidebar from "../components/Sidebar/Sidebar.tsx";
+import type { SidebarEntry } from "../components/Sidebar/Sidebar.tsx";
+
+import './DashboardPage.css'
+
 import { useOutletContext } from 'react-router-dom';
 
 interface OutletContext {
@@ -5,14 +12,44 @@ interface OutletContext {
 	username: string;
 }
 
+const dashboardItems: SidebarEntry[] = [
+	{
+		label: "Home",
+		path: "/dashboard/home"
+	},
+    {
+		label: "Models",
+		path: "/dashboard/models"
+    },
+    {
+        label: "Compatibility Groups",
+        path: "/dashboard/compatibility-groups"
+    },
+    {
+        label: "Distribution Packages",
+        path: "/dashboard/distribution-packages"
+    }
+];
 
 export default function DashboardPage() {
 	const { authenticated, username } = useOutletContext<OutletContext>();
-	return (
-		<div>
-			<h1> This is Dashboard</h1>
-			<p>Authenticated: {authenticated}</p>
-			<p>Logged in as:  {username}</p>
-		</div>
-	);
+	if (!authenticated) {
+		console.error("User not authenticated");
+	}
+	const hiText: string = `Hi ${username}!`;
+    return (
+        <div style={{ display: "flex" }}>
+        	<Sidebar title={hiText} items={dashboardItems} />
+			<div style={{ flex: 1 }}>
+				<div className="dashboard-banner">
+					<div className="banner-title-container">
+						<h2> BlackBird </h2>
+					</div>
+				</div>
+				<div style={{ flex: "1" }}>
+					<Outlet />
+				</div>
+			</div>
+        </div>
+    );
 }
