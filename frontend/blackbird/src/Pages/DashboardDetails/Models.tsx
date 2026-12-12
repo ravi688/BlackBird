@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
 import FooterSaveButton from '../../components/FooterSaveButton/FooterSaveButton.tsx';
+import Modal from '../../components/Modal/Modal.tsx';
 
 import './Models.css';
 
@@ -20,6 +21,65 @@ async function getModelsFromServer(): Promise<TableRow[]> {
     }));
 }
 
+interface InputFieldProps
+{
+	label : string;
+	type: string;
+	placeholder: string;
+	onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+	value: string;
+}
+
+function InputField({
+		   label,
+		   type,
+		   placeholder,
+		   onChange,
+		   value
+}: InputFieldProps)
+{
+	return (
+		 <div className="create-model-wizard-input-group">
+		 	<label>{label}</label>
+			<input
+				type={type}
+				placeholder={placeholder}
+				onChange={onChange}
+				value={value}
+				className="models-search-input"
+			/>
+		</div>
+	);
+}
+
+interface TextAreaProps
+{
+	label : string;
+	placeholder: string;
+	onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+	value: string;
+}
+
+function TextArea({
+		   label,
+		   placeholder,
+		   onChange,
+		   value
+}: TextAreaProps)
+{
+	return (
+		 <div className="create-model-wizard-input-group">
+		 	<label>{label}</label>
+			<textarea
+				placeholder={placeholder}
+				onChange={onChange}
+				value={value}
+				className="models-text-area"
+			/>
+		</div>
+	);
+}
+
 export default function Models() {
 
 	const [ models, setModels ] = useState<TableRow[]>([]);
@@ -28,6 +88,13 @@ export default function Models() {
 	const [ isSuccess, setIsSuccess ] = useState<boolean | null>(null);
 	const [ searchModelName, setSearchModelName ] = useState<string>("");
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
+	const [ isAddModel, setIsAddModel ] = useState<boolean>(false);
+	const defaultUserData : TableRow = {
+		modelID: -1,
+		modelName: "",
+		description: ""
+	};
+	const [ newModelData, setNewModelData ] = useState<TableRow>(defaultUserData);
 
 	async function PopulateUsers() {
 		try {
@@ -57,6 +124,16 @@ export default function Models() {
 		setIsSuccess(true);
 	};
 
+	const handleAdd = () => {
+		// TODO: do some input validation to prompt to user to make corrections.
+		setIsAddModel(false);
+	}
+
+	const onCreateClick = () => {
+		setNewModelData(defaultUserData);
+		setIsAddModel(true);
+	}
+
 	const columns: ColumnDescription<TableRow>[] = [
                 { name: "ModelID", value: (row) => row.modelID < 0 ? "NEW" : row.modelID },
                 { name: "ModelName", value: (row) => row.modelName },
@@ -68,7 +145,7 @@ export default function Models() {
 			<div className="models-content-container">
 				<div className="models-buttons-input-container">
 					<div className="models-table-buttons-container">
-						<button className="models-search-button">Create</button>
+						<button className="models-search-button" onClick={() => { onCreateClick(); }} >Create</button>
 						<button className="models-search-button" disabled={numRowsSelected == 0}>Delete</button>
 						<button className="models-search-button" disabled={numRowsSelected != 1}>Edit</button>
 					</div>
@@ -99,6 +176,25 @@ export default function Models() {
 				<FooterSaveButton description={isSuccess ? info : ""} onClick={handleSave}/>
 			</div>
 
+			<Modal open={isAddModel} onOutsideClick={() => { setIsAddModel(false); }}>
+				<div className="create-model-wizard-container">
+					<h1 className="create-model-wizard-title">Model Details</h1>
+					<InputField
+						label="Model Name"
+						type="text"
+						placeholder="HB-IPKVM-HK-001-R1"
+						onChange={ (e) => { setNewModelData({...newModelData, modelName: e.target.value }) }}
+						value={newModelData.modelName}
+					/>
+					<TextArea
+						label="Description"
+						placeholder="Multiport KVM over IP hardware with single port"
+						onChange={ (e) => { setNewModelData({...newModelData, description: e.target.value }) }}
+						value={newModelData.description}
+					/>
+					<button className="models-search-button" onClick={() => { handleAdd(); }}>Add</button>
+				</div>
+			</Modal>
 		</div>
 	);
 }
