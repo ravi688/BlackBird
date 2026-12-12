@@ -4,8 +4,13 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 
 
-import Login from "./components/Login.tsx";
-import DashboardPage from './DashboardPage.tsx';
+import LoginPage from "./Pages/LoginPage.tsx";
+import DashboardPage from './Pages/DashboardPage.tsx';
+
+import Home from './Pages/DashboardDetails/Home.tsx';
+import Models from './Pages/DashboardDetails/Models.tsx';
+import CompatibilityGroups from './Pages/DashboardDetails/CompatibilityGroups.tsx';
+import DistributionPackages from './Pages/DashboardDetails/DistributionPackages.tsx';
 
 import './App.css';
 
@@ -89,44 +94,22 @@ function ProtectedRoute() {
     return <Outlet context={admin}/>;
 }
 
-function LoginPage() {
-    const [isSuccess, setIsSuccess] = useState<boolean>(false);
-    const handleLogin = async (username: string, password: string) => {
-        const response = await fetch(`/api/admin_auth/login`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            credentials: "include",
-            body: JSON.stringify({ username, password }),
-        });
-
-        if (!response.ok) {
-            throw new Error("Invalid username or password");
-        }
-
-        setIsSuccess(true);
-    };
-    if(isSuccess) {
-        return <Navigate to="/dashboard" replace />;
-    }
-    return (
-        <div className="login-container">
-            <Login onLogin={handleLogin} />
-        </div>);
-}
-
-
 function App() {
 	return (
         <BrowserRouter>
             <Routes>
                 <Route path="/" element={<Navigate to="/login" replace />} />
+                <Route path="/dashboard" element={<Navigate to="/dashboard/home" replace />} />
                 <Route element={<RedirectIfLoggedIn />}>
                     <Route path="/login" element={<LoginPage />} />
                 </Route>
                 <Route element={<ProtectedRoute />}>
-                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/dashboard" element={<DashboardPage />} >
+                        <Route path="home" element={<Home />}/>
+                        <Route path="models" element={<Models />}/>
+                        <Route path="compatibility-groups" element={<CompatibilityGroups />}/>
+                        <Route path="distribution-packages" element={<DistributionPackages />}/>
+                    </Route>
                 </Route>
             </Routes>
         </BrowserRouter>
