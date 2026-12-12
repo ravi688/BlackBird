@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 
 
-import Login from "./components/Login.tsx";
-import DashboardPage from './DashboardPage.tsx';
+import LoginPage from "./Pages/LoginPage.tsx";
+import DashboardPage from './Pages/DashboardPage.tsx';
 
 import './App.css';
 
@@ -88,34 +88,6 @@ function ProtectedRoute() {
 
     return <Outlet context={admin}/>;
 }
-
-function LoginPage() {
-    const [isSuccess, setIsSuccess] = useState<boolean>(false);
-    const handleLogin = async (username: string, password: string) => {
-        const response = await fetch(`/api/admin_auth/login`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            credentials: "include",
-            body: JSON.stringify({ username, password }),
-        });
-
-        if (!response.ok) {
-            throw new Error("Invalid username or password");
-        }
-
-        setIsSuccess(true);
-    };
-    if(isSuccess) {
-        return <Navigate to="/dashboard" replace />;
-    }
-    return (
-        <div className="login-container">
-            <Login onLogin={handleLogin} />
-        </div>);
-}
-
 
 function App() {
 	return (
