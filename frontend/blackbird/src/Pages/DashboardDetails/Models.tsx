@@ -56,7 +56,7 @@ interface TextAreaProps
 {
 	label : string;
 	placeholder: string;
-	onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+	onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
 	value: string;
 }
 
