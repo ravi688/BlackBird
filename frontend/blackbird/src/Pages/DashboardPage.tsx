@@ -38,15 +38,15 @@ export default function DashboardPage() {
 	}
 	const hiText: string = `Hi ${username}!`;
     return (
-        <div style={{ display: "flex" }}>
+        <div style={{ display: "flex", height: "100vh" }}>
         	<Sidebar title={hiText} items={dashboardItems} />
-			<div style={{ flex: 1 }}>
+			<div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
 				<div className="dashboard-banner">
 					<div className="banner-title-container">
 						<h2> BlackBird </h2>
 					</div>
 				</div>
-				<div style={{ flex: "1" }}>
+				<div className="dashboard-outlet-container">
 					<Outlet />
 				</div>
 			</div>
