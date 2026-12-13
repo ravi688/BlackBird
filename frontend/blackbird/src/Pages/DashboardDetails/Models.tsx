@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
 import FooterSaveButton from '../../components/FooterSaveButton/FooterSaveButton.tsx';
-import Modal from '../../components/Modal/Modal.tsx';
+import ModalWindow from '../../components/ModalWindow/ModalWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import TextArea from '../../components/TextArea/TextArea.tsx';
 
@@ -119,25 +119,31 @@ export default function Models() {
 				<FooterSaveButton description={isSuccess ? info : ""} onClick={handleSave}/>
 			</div>
 
-			<Modal open={isAddModel} onOutsideClick={() => { setIsAddModel(false); }}>
-				<div className="create-model-wizard-container">
-					<h1 className="create-model-wizard-title">Model Details</h1>
-					<InputField
-						label="Model Name"
-						type="text"
-						placeholder="HB-IPKVM-HK-001-R1"
-						onChange={ (e) => { setNewModelData({...newModelData, modelName: e.target.value }) }}
-						value={newModelData.modelName}
-					/>
-					<TextArea
-						label="Description"
-						placeholder="Multiport KVM over IP hardware with single port"
-						onChange={ (e) => { setNewModelData({...newModelData, description: e.target.value }) }}
-						value={newModelData.description}
-					/>
-					<button className="models-search-button" onClick={() => { handleAdd(); }}>Add</button>
-				</div>
-			</Modal>
+			<ModalWindow
+				title="Model Details"
+				open={isAddModel}
+				onOutsideClick={() => { setIsAddModel(false); }}
+			>
+				<InputField
+					label="Model Name"
+					type="text"
+					placeholder="HB-IPKVM-HK-001-R1"
+					onChange={ (e) => { setNewModelData({...newModelData, modelName: e.target.value }) }}
+					value={newModelData.modelName}
+				/>
+				<TextArea
+					label="Description"
+					placeholder="Multiport KVM over IP hardware with single port"
+					onChange={ (e) => { setNewModelData({...newModelData, description: e.target.value }) }}
+					value={newModelData.description}
+				/>
+				<button
+					className="models-search-button midsized-button"
+					onClick={() => { handleAdd(); }}
+				>
+					Add
+				</button>
+			</ModalWindow>
 		</div>
 	);
 }

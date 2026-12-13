@@ -81,17 +81,3 @@
 	background-color: #d7e4fc;
 	color: #9ea8ba;
 }
-
-
-.create-model-wizard-container {
-	display: flex;
-	flex-direction: column;
-	gap: 15px;
-	align-items: center;
-}
-
-.create-model-wizard-title {
-	font-size: 28px;
-	margin-bottom: 30px;
-	margin-top: 5px;
-}
