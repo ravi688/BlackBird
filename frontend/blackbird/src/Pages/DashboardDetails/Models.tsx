@@ -3,7 +3,9 @@ import { useState, useEffect } from 'react';
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
 import FooterSaveButton from '../../components/FooterSaveButton/FooterSaveButton.tsx';
-import Modal from '../../components/Modal/Modal.tsx';
+import ModalWindow from '../../components/ModalWindow/ModalWindow.tsx';
+import InputField from '../../components/InputField/InputField.tsx';
+import TextArea from '../../components/TextArea/TextArea.tsx';
 
 import './Models.css';
 
@@ -19,65 +21,6 @@ async function getModelsFromServer(): Promise<TableRow[]> {
         modelName: `HB-IPKVM-HK-${String(index + 1).padStart(3, "0")}-R1`,
         description: "KVM over IP device with single port hardware revision R1"
     }));
-}
-
-interface InputFieldProps
-{
-	label : string;
-	type: string;
-	placeholder: string;
-	onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-	value: string;
-}
-
-function InputField({
-		   label,
-		   type,
-		   placeholder,
-		   onChange,
-		   value
-}: InputFieldProps)
-{
-	return (
-		 <div className="create-model-wizard-input-group">
-		 	<label>{label}</label>
-			<input
-				type={type}
-				placeholder={placeholder}
-				onChange={onChange}
-				value={value}
-				className="models-search-input"
-			/>
-		</div>
-	);
-}
-
-interface TextAreaProps
-{
-	label : string;
-	placeholder: string;
-	onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
-	value: string;
-}
-
-function TextArea({
-		   label,
-		   placeholder,
-		   onChange,
-		   value
-}: TextAreaProps)
-{
-	return (
-		 <div className="create-model-wizard-input-group">
-		 	<label>{label}</label>
-			<textarea
-				placeholder={placeholder}
-				onChange={onChange}
-				value={value}
-				className="models-text-area"
-			/>
-		</div>
-	);
 }
 
 export default function Models() {
@@ -176,25 +119,31 @@ export default function Models() {
 				<FooterSaveButton description={isSuccess ? info : ""} onClick={handleSave}/>
 			</div>
 
-			<Modal open={isAddModel} onOutsideClick={() => { setIsAddModel(false); }}>
-				<div className="create-model-wizard-container">
-					<h1 className="create-model-wizard-title">Model Details</h1>
-					<InputField
-						label="Model Name"
-						type="text"
-						placeholder="HB-IPKVM-HK-001-R1"
-						onChange={ (e) => { setNewModelData({...newModelData, modelName: e.target.value }) }}
-						value={newModelData.modelName}
-					/>
-					<TextArea
-						label="Description"
-						placeholder="Multiport KVM over IP hardware with single port"
-						onChange={ (e) => { setNewModelData({...newModelData, description: e.target.value }) }}
-						value={newModelData.description}
-					/>
-					<button className="models-search-button" onClick={() => { handleAdd(); }}>Add</button>
-				</div>
-			</Modal>
+			<ModalWindow
+				title="Model Details"
+				open={isAddModel}
+				onOutsideClick={() => { setIsAddModel(false); }}
+			>
+				<InputField
+					label="Model Name"
+					type="text"
+					placeholder="HB-IPKVM-HK-001-R1"
+					onChange={ (e) => { setNewModelData({...newModelData, modelName: e.target.value }) }}
+					value={newModelData.modelName}
+				/>
+				<TextArea
+					label="Description"
+					placeholder="Multiport KVM over IP hardware with single port"
+					onChange={ (e) => { setNewModelData({...newModelData, description: e.target.value }) }}
+					value={newModelData.description}
+				/>
+				<button
+					className="models-search-button midsized-button"
+					onClick={() => { handleAdd(); }}
+				>
+					Add
+				</button>
+			</ModalWindow>
 		</div>
 	);
 }

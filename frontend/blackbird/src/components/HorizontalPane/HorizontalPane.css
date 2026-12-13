@@ -1,0 +1,39 @@
+
+.horizontal-pane-container {
+	flex: 1;
+	display: flex;
+}
+
+.horizontal-pane {
+	flex: 1;
+	min-width: 200px;
+	display: flex;
+	flex-direction: column;
+	background-color: #c0d5fc;
+	padding: 20px;
+}
+
+.horizontal-pane-title-container {
+	display: flex;
+	justify-content: center;
+	height: 50px;
+}
+
+.horizontal-pane-title {
+	font-style: italic;
+}
+
+.horizontal-left-pane {
+	flex: 1;
+	min-width: 200px;
+	display: flex;
+	flex-direction: column;
+	background-color: #c0d5fc;
+	padding: 20px;
+}
+
+.horizontal-right-pane {
+	flex: 1;
+	min-width: 200px;
+	padding: 20px;
+}
