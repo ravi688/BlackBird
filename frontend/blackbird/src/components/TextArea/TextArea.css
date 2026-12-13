@@ -1,0 +1,20 @@
+.text-area-input-group {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	width: 100%;
+	min-height: 70px;
+}
+
+.text-area {
+	background-color: white;
+	color: black;
+	border-color: #84a4f5;
+	border-radius: 10px;
+	height: 150px;
+	font-style: normal;
+}
+
+.text-area::placeholder {
+	font-style: italic;
+}

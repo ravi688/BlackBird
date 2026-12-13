@@ -4,6 +4,8 @@ import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
 import FooterSaveButton from '../../components/FooterSaveButton/FooterSaveButton.tsx';
 import ModalWindow from '../../components/ModalWindow/ModalWindow.tsx';
+import InputField from '../../components/InputField/InputField.tsx';
+import TextArea from '../../components/TextArea/TextArea.tsx';
 
 import './CompatibilityGroups.css';
 
@@ -33,65 +35,6 @@ async function getGroupsFromServer(): Promise<TableRow[]> {
         description: "KVM over IP device with hardware revision R1",
         models: getModelsFromServerForGroupID(index)
     }));
-}
-
-interface InputFieldProps
-{
-	label : string;
-	type: string;
-	placeholder: string;
-	onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-	value: string;
-}
-
-function InputField({
-		   label,
-		   type,
-		   placeholder,
-		   onChange,
-		   value
-}: InputFieldProps)
-{
-	return (
-		 <div className="create-model-wizard-input-group">
-		 	<label>{label}</label>
-			<input
-				type={type}
-				placeholder={placeholder}
-				onChange={onChange}
-				value={value}
-				className="compatibility-groups-search-input"
-			/>
-		</div>
-	);
-}
-
-interface TextAreaProps
-{
-	label : string;
-	placeholder: string;
-	onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
-	value: string;
-}
-
-function TextArea({
-		   label,
-		   placeholder,
-		   onChange,
-		   value
-}: TextAreaProps)
-{
-	return (
-		 <div className="create-model-wizard-input-group">
-		 	<label>{label}</label>
-			<textarea
-				placeholder={placeholder}
-				onChange={onChange}
-				value={value}
-				className="compatibility-groups-text-area"
-			/>
-		</div>
-	);
 }
 
 export default function CompatibilityGroups() {
