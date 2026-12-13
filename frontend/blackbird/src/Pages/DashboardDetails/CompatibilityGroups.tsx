@@ -6,6 +6,11 @@ import FooterSaveButton from '../../components/FooterSaveButton/FooterSaveButton
 import ModalWindow from '../../components/ModalWindow/ModalWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import TextArea from '../../components/TextArea/TextArea.tsx';
+import { 
+	HorizontalPaneContainer,
+	HorizontalLeftPane,
+	HorizontalRightPane
+} from '../../components/HorizontalPane/HorizontalPane.tsx';
 
 import './CompatibilityGroups.css';
 
@@ -126,11 +131,8 @@ export default function CompatibilityGroups() {
             ];
 	return (
 		<div className="compatibility-groups-container">
-			<div className="compatibility-groups-pane-container">
-				<div className="compatibility-groups-left-pane-container">
-					<div className="pane-title-container">
-						<label className="pane-title">Compatibility Groups</label>
-					</div>
+			<HorizontalPaneContainer>
+				<HorizontalLeftPane title="Compatibility Groups">
 					<div className="compatibility-groups-buttons-input-container">
 						<div className="compatibility-groups-table-buttons-container">
 							<button className="compatibility-groups-search-button" onClick={() => { onCreateClick(); }} >Create</button>
@@ -157,12 +159,9 @@ export default function CompatibilityGroups() {
 							/>
 						</div>
 					</div>
-				</div>
-				<div className="compatibility-groups-right-pane-container">
+				</HorizontalLeftPane>
+				<HorizontalRightPane title={(selectedGroup == null ? "" : selectedGroup.groupName)}>
 					{ selectedGroup !== null && (<div className="group-details-container">
-					<div className="pane-title-container">
-						<label className="pane-title">{selectedGroup.groupName}</label>
-					</div>
 					<div className="group-details-card-container">
 						<label><b>Current Version</b>: v1.0.0 (PackageID:124)</label>
 						<label><b>Update Version</b>: v1.0.1 (PackageID: 126)</label>
@@ -201,8 +200,8 @@ export default function CompatibilityGroups() {
 								{ numRowsSelected === 0 ? "No Groups Selected" : "Multiple groups selected" }
 							</label>
 						</div>) }
-				</div>
-			</div>
+				</HorizontalRightPane>
+			</HorizontalPaneContainer>
 
 			<div className="compatibility-groups-footer-container">
 				<FooterSaveButton description={isSuccess ? info : ""} onClick={handleSave}/>
