@@ -104,6 +104,7 @@ export default function CompatibilityGroups() {
 	const [ searchGroupName, setSearchGroupName ] = useState<string>("");
 	const [ searchModelName, setSearchModelName ] = useState<string>("");
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
+	const [ numModelsSelected, setNumModelsSelected] = useState<number>(0);
 	const [ isCreateGroup, setIsCreateGroup ] = useState<boolean>(false);
 	const defaultGroupData : TableRow = {
 		groupID: -1,
@@ -144,10 +145,12 @@ export default function CompatibilityGroups() {
 		setSelectedIds(selectedRowIndices);
 		setNumRowsSelected(selectedRowIndices.size);
 		setSelectedModelIds(new Set<number>());
+		setNumModelsSelected(0);
 	};
 	const handleOnModelSelectionChange = (selectedRowIndices: Set<number>) =>
 	{
 		setSelectedModelIds(selectedRowIndices);
+		setNumModelsSelected(selectedRowIndices.size);
 	};
 
 	const handleSave = () => {
@@ -225,7 +228,7 @@ export default function CompatibilityGroups() {
 					<div className="group-models-buttons-input-container">
 						<div className="compatibility-groups-table-buttons-container">
 							<button className="compatibility-groups-search-button">Add</button>
-							<button className="compatibility-groups-search-button">Delete</button>
+							<button className="compatibility-groups-search-button" disabled={numModelsSelected == 0}>Delete</button>
 						</div>
 						<div className="compatibility-groups-search-bar-container">
 							<input className="compatibility-groups-search-input"
