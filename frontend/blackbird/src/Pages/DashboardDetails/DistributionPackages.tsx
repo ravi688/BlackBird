@@ -112,13 +112,13 @@ export default function DistributionPackages() {
 		}
 	}
 
-	const checkAborted = (): boolean | undefined => {
+	const checkAbortedOrDeployed = (): boolean | undefined => {
 		const stats = getSelectedStats();
 		if(stats == undefined) {
 			return undefined;
 		}
 		else {
-			return stats.status == "Aborted";
+			return stats.status == "Aborted" || stats.status == "Deployed";
 		}
 	}
 
@@ -194,7 +194,7 @@ export default function DistributionPackages() {
 								<label><b>Pending</b>: {getSelectedStats()?.numPendings}</label>
 								<label><b>Success Rate</b>: {`${getSelectedStats()?.successRate}%`}</label>
 							</div>
-							<button className="dp-abort-button midsized-button" disabled={checkAborted()}>Abort</button>
+							<button className="dp-abort-button midsized-button" disabled={checkAbortedOrDeployed()}>Abort</button>
 						</div>
 					)}
 					{ selectedPackageInfo == null && (
