@@ -198,7 +198,7 @@ export default function DistributionPackages() {
 						</div>
 					)}
 					{ selectedPackageInfo == null && (
-						<div className="empty-pane-message-container">
+						<div className="dp-empty-pane-message-container">
 							<label className="font-style-italic">
 								{ numRowsSelected === 0 ? "No Package is Selected" : "Multiple packages are selected" }
 							</label>

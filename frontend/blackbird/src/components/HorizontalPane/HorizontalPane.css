@@ -36,4 +36,6 @@
 	flex: 1;
 	min-width: 200px;
 	padding: 20px;
+	display: flex;
+	flex-direction: column;
 }
