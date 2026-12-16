@@ -6,7 +6,8 @@ from fastapi import (
 from app.schemas.admin import (
     CreateDeviceRequest,
     CreateDeviceResponse,
-    HardwareModelData
+    HardwareModelData,
+    DeleteDevicesResponse
     )
 
 from app import auth
@@ -42,3 +43,10 @@ def get_device_list(response_model=list[HardwareModelData]):
         for item in result
     ]
     return models
+
+@router.post("/delete")
+def delete_devices(request: list[int], response_model=DeleteDevicesResponse):
+    # Note: remove_hardware_models doesn't throw any exception in itself
+    # So let the deeper exception throws come out from the database
+    rows_affected: int = database.remove_hardware_models(request)
+    return DeleteDevicesResponse(rows_affected=rows_affected)

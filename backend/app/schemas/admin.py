@@ -39,6 +39,10 @@ class CreateDeviceResponse(BaseModel):
     # Unique id derived from the model number or just unique in itself.
     device_id: int
 
+class DeleteDevicesResponse(BaseModel):
+    # Number of rows affected
+    rows_affected: int
+
 class HardwareModelData(BaseModel):
     id: int
     model: str

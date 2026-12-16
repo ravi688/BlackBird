@@ -122,6 +122,17 @@ def add_hardware_model(model: str, desc: str) -> int:
             return
 
 # Params:
+#   model_ids: list of model IDs
+# Returns: number of rows affected
+# NOTE: It ignores the ids which are invalid and the rest are removed
+def remove_hardware_models(model_ids: list[int]) -> int:
+    with database_core.SessionLocal() as session:
+        stmt = delete(HardwareModel).where(HardwareModel.id.in_(model_ids))
+        result = session.execute(stmt)
+        session.commit()
+        return result.rowcount
+
+# Params:
 #   None
 # Returns: list of all the hardware model details from the hardware models table
 def get_hardware_models() -> list[HardwareModel]:
