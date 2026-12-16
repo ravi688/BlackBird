@@ -10,7 +10,15 @@ import TextArea from '../../components/TextArea/TextArea.tsx';
 import './Models.css';
 
 
-import { getModelsFromServer } from '../../API/Models.tsx';
+// import { getModelsFromServer } from '../../API/Models.tsx';
+
+async function getModelsFromServer(): Promise<TableRow[]> {
+    return Array.from({ length: 40 }, (_, index) => ({
+        modelID: index,
+        modelName: `HB-IPKVM-HK-${String(index + 1).padStart(3, "0")}-R1`,
+        description: "KVM over IP device with single port hardware revision R1"
+    }));
+}
 
 interface TableRow {
 	modelID: number;
@@ -30,8 +38,6 @@ export default function Models() {
 
 	const [ models, setModels ] = useState<TableRow[]>([]);
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
-	const [ info, setInfo ] = useState<string>("");
-	const [ isSuccess, setIsSuccess ] = useState<boolean | null>(null);
 	const [ searchModelName, setSearchModelName ] = useState<string>("");
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
 	const [ isAddModel, setIsAddModel ] = useState<boolean>(false);
@@ -64,11 +70,6 @@ export default function Models() {
 	{
 		setSelectedIds(selectedRowIndices);
 		setNumRowsSelected(selectedRowIndices.size);
-	};
-
-	const handleSave = () => {
-		setInfo("saved!");
-		setIsSuccess(true);
 	};
 
 	const handleAdd = () => {
@@ -123,10 +124,6 @@ export default function Models() {
 						/>
 					</div>
 				</div>
-			</div>
-
-			<div className="models-footer-container">
-				<FooterSaveButton description={isSuccess ? info : ""} onClick={handleSave}/>
 			</div>
 
 			<ModalWindow
