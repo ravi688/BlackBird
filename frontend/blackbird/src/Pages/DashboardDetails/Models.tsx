@@ -9,18 +9,13 @@ import TextArea from '../../components/TextArea/TextArea.tsx';
 
 import './Models.css';
 
+
+import { getModelsFromServer } from '../../API/Models.tsx';
+
 interface TableRow {
 	modelID: number;
 	modelName: string;
 	description: string;
-}
-
-async function getModelsFromServer(): Promise<TableRow[]> {
-    return Array.from({ length: 40 }, (_, index) => ({
-        modelID: index,
-        modelName: `HB-IPKVM-HK-${String(index + 1).padStart(3, "0")}-R1`,
-        description: "KVM over IP device with single port hardware revision R1"
-    }));
 }
 
 function validateInput(modelData: TableRow) : boolean {
