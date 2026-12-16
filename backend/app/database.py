@@ -122,6 +122,18 @@ def add_hardware_model(model: str, desc: str) -> int:
             return
 
 # Params:
+#   None
+# Returns: list of all the hardware model details from the hardware models table
+def get_hardware_models() -> list[HardwareModel]:
+    with database_core.SessionLocal() as session:
+        stmt = select(HardwareModel)
+        models = session.execute(stmt).scalars().all()
+        if models is None:
+            raise ValueError("Failed to get hardware model list")
+        else:
+            return models
+
+# Params:
 #   group_id: name of the compatibility group in string format
 #   desc: small description about the compatiblity group
 # Returns: nothing

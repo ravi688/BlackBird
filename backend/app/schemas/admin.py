@@ -39,6 +39,11 @@ class CreateDeviceResponse(BaseModel):
     # Unique id derived from the model number or just unique in itself.
     device_id: int
 
+class HardwareModelData(BaseModel):
+    id: int
+    model: str
+    description: str
+
 # Create Compatibility Group Request
 class CCGRequest(BaseModel):
     # This should be a unique string across all the compatibility group id names
