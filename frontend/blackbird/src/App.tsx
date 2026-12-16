@@ -26,7 +26,7 @@ function RedirectIfLoggedIn() {
     useEffect(() => {
         const verifySession = async() => {
             try {
-                const res = await fetch("/api/admin/me", {
+                const res = await fetch("/api/admin_auth/me", {
                     method: "GET",
                     credentials: "include"
                 });
@@ -64,7 +64,7 @@ function ProtectedRoute() {
     useEffect(() => {
         const verifySession = async() => {
             try {
-                const res = await fetch("/api/admin/me", {
+                const res = await fetch("/api/admin_auth/me", {
                     method: "GET",
                     credentials: "include"
                 });
