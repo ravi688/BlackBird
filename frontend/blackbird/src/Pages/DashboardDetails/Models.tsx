@@ -10,7 +10,10 @@ import TextArea from '../../components/TextArea/TextArea.tsx';
 import './Models.css';
 
 
-import { getModelsFromServer } from '../../API/Models.tsx';
+import {
+	createModelToServer,
+	getModelsFromServer
+} from '../../API/Models.tsx';
 
 interface TableRow {
 	modelID: number;
@@ -40,8 +43,9 @@ export default function Models() {
 	};
 	const [ newModelData, setNewModelData ] = useState<TableRow>(defaultUserData);
 	const [ error, setError ] = useState<string | null>(null);
+	const [ disableAddButton, setDisableAddButton ] = useState<boolean>(false);
 
-	async function PopulateUsers() {
+	async function PopulateModels() {
 		try {
 			const result = await getModelsFromServer();
 			const upstreamModels : TableRow[]= result.map((d) => ({
@@ -55,7 +59,7 @@ export default function Models() {
 		}
 	}
 	useEffect(() => {
-		PopulateUsers();
+		PopulateModels();
 	}, []);
 
 	const handleOnSelectionChange = (selectedRowIndices: Set<number>) => 
@@ -64,13 +68,31 @@ export default function Models() {
 		setNumRowsSelected(selectedRowIndices.size);
 	};
 
-	const handleAdd = () => {
+	const handleAdd = async () => {
 		const isValid: boolean = validateInput(newModelData);
 		if (!isValid) {
 			setError("Input data is invalid");
 			return;
 		}
+		setDisableAddButton(true);
+		try {
+			const result = await createModelToServer({
+				modelName: newModelData.modelName,
+				description: newModelData.description
+			});
+		} catch(err) {
+			if(err instanceof Error)
+				setError(err.message);
+			else
+				setError("Something went wrong");
+			setDisableAddButton(false);
+			return;
+		}
+		// Success
+		setDisableAddButton(false);
 		setIsAddModel(false);
+		// Re-populate the Models
+		PopulateModels();
 	}
 
 	const onCreateClick = () => {
@@ -140,6 +162,7 @@ export default function Models() {
 				<button
 					className="models-search-button midsized-button"
 					onClick={() => { handleAdd(); }}
+					disabled={disableAddButton}
 				>
 					Add
 				</button>
