@@ -23,6 +23,14 @@ async function getModelsFromServer(): Promise<TableRow[]> {
     }));
 }
 
+function validateInput(modelData: TableRow) : boolean {
+	// The modelName isn't allowed to contain a whitespace character
+	const containsWhitespace = /\s/.test(modelData.modelName);
+	const isModelNameEmpty = modelData.modelName == "";
+	const isDescriptionEmpty = modelData.description == "";
+	return !containsWhitespace && !isModelNameEmpty && !isDescriptionEmpty;
+}
+
 export default function Models() {
 
 	const [ models, setModels ] = useState<TableRow[]>([]);
@@ -38,6 +46,7 @@ export default function Models() {
 		description: ""
 	};
 	const [ newModelData, setNewModelData ] = useState<TableRow>(defaultUserData);
+	const [ error, setError ] = useState<string | null>(null);
 
 	async function PopulateUsers() {
 		try {
@@ -68,11 +77,17 @@ export default function Models() {
 	};
 
 	const handleAdd = () => {
-		// TODO: do some input validation to prompt to user to make corrections.
+		const isValid: boolean = validateInput(newModelData);
+		if (!isValid) {
+			setError("Input data is invalid");
+			return;
+		}
 		setIsAddModel(false);
 	}
 
 	const onCreateClick = () => {
+		// Set error to null as previous attempts might have resulted in non-null values for 'error'
+		setError(null);
 		setNewModelData(defaultUserData);
 		setIsAddModel(true);
 	}
@@ -137,6 +152,7 @@ export default function Models() {
 					onChange={ (e) => { setNewModelData({...newModelData, description: e.target.value }) }}
 					value={newModelData.description}
 				/>
+				{ error && (<label style={{ color: "red" }}>{error}</label>)}
 				<button
 					className="models-search-button midsized-button"
 					onClick={() => { handleAdd(); }}
