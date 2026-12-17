@@ -47,8 +47,6 @@ export default function CompatibilityGroups() {
 	const [ groups, setGroups ] = useState<TableRow[]>([]);
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
 	const [ selectedModelIds, setSelectedModelIds ] = useState<Set<number>>(new Set<number>());
-	const [ info, setInfo ] = useState<string>("");
-	const [ isSuccess, setIsSuccess ] = useState<boolean | null>(null);
 	const [ searchGroupName, setSearchGroupName ] = useState<string>("");
 	const [ searchModelName, setSearchModelName ] = useState<string>("");
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
@@ -99,11 +97,6 @@ export default function CompatibilityGroups() {
 	{
 		setSelectedModelIds(selectedRowIndices);
 		setNumModelsSelected(selectedRowIndices.size);
-	};
-
-	const handleSave = () => {
-		setInfo("saved!");
-		setIsSuccess(true);
 	};
 
 	const closeCreateGroupWizard = () => {
@@ -202,10 +195,6 @@ export default function CompatibilityGroups() {
 						</div>) }
 				</HorizontalRightPane>
 			</HorizontalPaneContainer>
-
-			<div className="compatibility-groups-footer-container">
-				<FooterSaveButton description={isSuccess ? info : ""} onClick={handleSave}/>
-			</div>
 
 			<ModalWindow
 				open={isCreateGroup}

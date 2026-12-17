@@ -30,15 +30,9 @@
 	height: 100px;
 }
 
-.compatibility-groups-footer-container {
-	min-height: 60px;
-	height: 60px;
-	margin-top: auto;
-}
-
 .compatibility-groups-table-container {
 	min-height: 100px;
-	height: calc(100vh - 330px);
+	height: calc(100vh - 270px);
 }
 
 .compatibility-groups-scroll-container {
@@ -63,7 +57,7 @@
 
 .group-models-table-container {
 	min-height: 100px;
-	height: calc(100vh - 480px);
+	height: calc(100vh - 420px);
 }
 
 .group-models-scroll-container {

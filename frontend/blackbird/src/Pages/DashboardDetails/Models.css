@@ -10,14 +10,9 @@
 	flex-direction: column;
 }
 
-.models-footer-container {
-	height: 60px;
-	margin-top: auto;
-}
-
 .models-table-container {
 	min-height: 100px;
-	height: calc(100vh - 300px);
+	height: calc(100vh - 240px);
 	padding: 0px 100px 10px 100px;
 }
 
@@ -80,4 +75,10 @@
 .models-search-button:disabled {
 	background-color: #d7e4fc;
 	color: #9ea8ba;
+}
+
+
+.delete-cancel-container {
+	display: flex;
+	gap: 80px;
 }

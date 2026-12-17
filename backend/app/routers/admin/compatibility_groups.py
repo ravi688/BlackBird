@@ -1,0 +1,26 @@
+from fastapi import APIRouter
+from app import database
+
+from fastapi import (
+    HTTPException,
+    Depends
+)
+from app.schemas.admin import (
+    CCGRequest,
+    )
+from app import auth
+
+router = APIRouter(
+    prefix="/compatibility-groups",
+    tags=["Admin - CompatibilityGroups"],
+    dependencies=[Depends(auth.authenticate_admin)]
+    )
+
+@router.post("/compatibility-groups")
+def create_compatibility_group(request: CCGRequest):
+    try:
+        database.add_compatibility_group(request.group_id, request.description)
+    except Exception as e:
+        raise HTTPException(status_code=403, detail=f"{e}")
+    return { "message" : "ok" }
+

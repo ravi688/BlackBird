@@ -122,6 +122,47 @@ def add_hardware_model(model: str, desc: str) -> int:
             return
 
 # Params:
+#   model_ids: list of model IDs
+# Returns: number of rows affected
+# NOTE: It ignores the ids which are invalid and the rest are removed
+def remove_hardware_models(model_ids: list[int]) -> int:
+    with database_core.SessionLocal() as session:
+        stmt = delete(HardwareModel).where(HardwareModel.id.in_(model_ids))
+        result = session.execute(stmt)
+        session.commit()
+        return result.rowcount
+
+# Params:
+#   model_id: ID of the model to be edited
+#   model_name: New model name, can be None
+#   description: New Description, can be None
+# Returns: Updated model info
+def edit_hardware_model(model_id: int, model_name : str | None, description : str | None) -> HardwareModel:
+    with database_core.SessionLocal() as session:
+        model = session.scalar(select(HardwareModel).where(HardwareModel.id == model_id))
+        if model is None:
+            raise LookupError("Hardware model not found")
+        if model_name is not None:
+            model.model_name = model_name
+        if description is not None:
+            model.description = description
+        session.commit()
+        session.refresh(model)
+        return model
+
+# Params:
+#   None
+# Returns: list of all the hardware model details from the hardware models table
+def get_hardware_models() -> list[HardwareModel]:
+    with database_core.SessionLocal() as session:
+        stmt = select(HardwareModel)
+        models = session.execute(stmt).scalars().all()
+        if models is None:
+            raise ValueError("Failed to get hardware model list")
+        else:
+            return models
+
+# Params:
 #   group_id: name of the compatibility group in string format
 #   desc: small description about the compatiblity group
 # Returns: nothing
