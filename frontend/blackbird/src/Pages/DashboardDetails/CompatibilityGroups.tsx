@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
-import FooterSaveButton from '../../components/FooterSaveButton/FooterSaveButton.tsx';
 import ModalWindow from '../../components/ModalWindow/ModalWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import TextArea from '../../components/TextArea/TextArea.tsx';
