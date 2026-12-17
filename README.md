@@ -1,5 +1,11 @@
 # BlackBird
-Over the air update infrastructure software
+Over the air update infrastructure software.
+
+[![BlackBird Frontend Build](https://github.com/ravi688/BlackBird/actions/workflows/frontend-build.yml/badge.svg)](https://github.com/ravi688/BlackBird/actions/workflows/frontend-build.yml)
+![GitHub stars](https://img.shields.io/github/stars/ravi688/blackbird?style=social)
+![GitHub stars](https://img.shields.io/github/forks/ravi688/blackbird?style=social)
+[![GitHub stars](https://img.shields.io/github/issues/ravi688/blackbird?style=social)](https://github.com/ravi688/blackbird/issues)  
+[![Project's Website](https://img.shields.io/badge/View%20-Website-665642?style=for-the-badge&logo=link&logoColor=white)](https://blackbird.ravisingh.xyz)
 
 ## Environment configuration
 Create a `.env` file inside root directory. Put the following values inside it, pleases replace the passwords:
