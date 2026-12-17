@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
-import FooterSaveButton from '../../components/FooterSaveButton/FooterSaveButton.tsx';
 import ModalWindow from '../../components/ModalWindow/ModalWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import TextArea from '../../components/TextArea/TextArea.tsx';
@@ -79,7 +78,7 @@ export default function Models() {
 		}
 		setDisableAddButton(true);
 		try {
-			const result = await createModelToServer({
+			await createModelToServer({
 				modelName: newModelData.modelName,
 				description: newModelData.description
 			});
@@ -102,10 +101,10 @@ export default function Models() {
 		try {
 			const modelIDsForDelete = Array.from(selectedIds, id => (models[id].modelID));
 			setDisableDeleteButton(true);
-			const result = await deleteModelsToServer(modelIDsForDelete);
+			await deleteModelsToServer(modelIDsForDelete);
 		} catch(err) {
 			if(err instanceof Error)
-				setError(err.messsage)
+				setError(err.message)
 			else
 				setError("Something went wrong")
 			setDisableDeleteButton(false);
@@ -128,7 +127,7 @@ export default function Models() {
 		}
 		try {
 			setDisableDeleteButton(true);
-			const result = await editModelToServer(newModelData.modelID,
+			await editModelToServer(newModelData.modelID,
 				{
 					modelName: newModelData.modelName,
 					description: newModelData.description
@@ -139,7 +138,7 @@ export default function Models() {
 			if(err instanceof Error)
 			{
 				console.error(err.message)
-				setError(err.messsage)
+				setError(err.message)
 			}
 			else
 			{
@@ -171,7 +170,10 @@ export default function Models() {
 
 	const onEditClick = () => {
 		setError(null);
-		setNewModelData(getSelectedModel());
+		const model = getSelectedModel();
+		if(model != undefined) {
+			setNewModelData(model);
+		}
 		setIsEditModel(true);
 	}
 
@@ -246,7 +248,9 @@ export default function Models() {
 				<button
 					className="models-search-button midsized-button"
 					onClick={() => { isAddModel ? handleAdd() : handleEdit(); }}
-					disabled={disableDeleteButton}
+					// TODO: disableAddButton and disableDeleteButton can be merged together
+					// As 'delete', 'add', and 'edit/apply' are exclusive to one another in this case.
+					disabled={ isAddModel ? disableAddButton : disableDeleteButton}
 				>
 					{ isAddModel ? "Add" : "Apply" }
 				</button>

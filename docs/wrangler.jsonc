@@ -1,6 +1,7 @@
 {
         "name": "blackbird",
         "compatibility_date": "2025-10-22",
+        "previews": {},
         "assets":
         {
                 "directory": "./site"
