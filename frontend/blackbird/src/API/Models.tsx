@@ -54,10 +54,42 @@ export async function deleteModelsToServer(modelIDs: Array<number>) : Promise<nu
     return data.rows_affected;
 }
 
+type EditModelData = NewModelData;
+
 interface ModelData {
-	modelID: number;
-	modelName: string;
-	description: string;
+    modelID: number;
+    modelName: string;
+    description: string;
+}
+
+export async function editModelToServer(modelID: number, editModelData: EditModelData) : Promise<ModelData> {
+    const response = await fetch("/api/admin/models/edit", {
+        method: "PATCH",
+        headers: {
+            "Content-Type" : "application/json"
+        },
+        credentials: "include",
+        body: JSON.stringify({
+            id: modelID,
+            model_name: editModelData.modelName,
+            description: editModelData.description
+        })
+    });
+
+    if (response.status == 401) {
+        throw new Error("Invalid credentails");
+    }
+
+    if (!response.ok) {
+        throw new Error((await response.json()).detail);
+    }
+
+    const data = await response.json();
+    return {
+        modelID: data.id,
+        modelName: data.model_name,
+        description: data.description
+    } as ModelData;
 }
 
 export async function getModelsFromServer() : Promise<ModelData[]>

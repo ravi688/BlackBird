@@ -11,6 +11,7 @@ import './Models.css';
 
 
 import {
+	editModelToServer,
 	deleteModelsToServer,
 	createModelToServer,
 	getModelsFromServer
@@ -36,6 +37,7 @@ export default function Models() {
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
 	const [ searchModelName, setSearchModelName ] = useState<string>("");
 	const [ isAddModel, setIsAddModel ] = useState<boolean>(false);
+	const [ isEditModel, setIsEditModel ] = useState<boolean>(false);
 	const defaultUserData : TableRow = {
 		modelID: -1,
 		modelName: "",
@@ -99,7 +101,7 @@ export default function Models() {
 	const handleDelete = async () => {
 		try {
 			const modelIDsForDelete = Array.from(selectedIds, id => (models[id].modelID));
-			console.log(`delete: ${modelIDsForDelete}`);
+			setDisableDeleteButton(true);
 			const result = await deleteModelsToServer(modelIDsForDelete);
 		} catch(err) {
 			if(err instanceof Error)
@@ -118,9 +120,59 @@ export default function Models() {
 		PopulateModels();
 	}
 
+	const handleEdit = async () => {
+		const isValid: boolean = validateInput(newModelData);
+		if (!isValid) {
+			setError("Input data is invalid");
+			return;
+		}
+		try {
+			setDisableDeleteButton(true);
+			const result = await editModelToServer(newModelData.modelID,
+				{
+					modelName: newModelData.modelName,
+					description: newModelData.description
+				});
+			// Assertion:
+			// The returned result contains the updated model data and it should be match with what was supplied
+		} catch(err) {
+			if(err instanceof Error)
+			{
+				console.error(err.message)
+				setError(err.messsage)
+			}
+			else
+			{
+				console.error(err);
+				setError("Something went wrong")
+			}
+			setDisableDeleteButton(false);
+			return;
+		}
+		// Success
+		setDisableDeleteButton(false);
+		setIsEditModel(false);
+		// Re-populate the Models
+		PopulateModels();
+	}
+
 	const onDeleteClick = () => {
 		setError(null);
 		setIsDeletePrompt(true);
+	}
+
+	const getSelectedModel = () => {
+		if (selectedIds.size == 0) {
+			return undefined;
+		}
+		const index = [...selectedIds][0];
+		return models[index];
+	}
+
+	const onEditClick = () => {
+		setError(null);
+		setNewModelData(getSelectedModel());
+		setIsEditModel(true);
 	}
 
 	const handleCancel = () => {
@@ -147,7 +199,7 @@ export default function Models() {
 					<div className="models-table-buttons-container">
 						<button className="models-search-button" onClick={() => { onCreateClick(); }} >Create</button>
 						<button className="cancel-delete-button" onClick={onDeleteClick} disabled={selectedIds.size == 0}>Delete</button>
-						<button className="models-search-button" disabled={selectedIds.size != 1}>Edit</button>
+						<button className="models-search-button" onClick={onEditClick} disabled={selectedIds.size != 1}>Edit</button>
 					</div>
 					<div className="search-bar-container">
 						<input className="models-search-input"
@@ -173,9 +225,9 @@ export default function Models() {
 			</div>
 
 			<ModalWindow
-				title="Model Details"
-				open={isAddModel}
-				onOutsideClick={() => { setIsAddModel(false); }}
+				title={ isAddModel ? "Model Details" : "Edit" }
+				open={isAddModel || isEditModel }
+				onOutsideClick={() => { isAddModel ? setIsAddModel(false) : setIsEditModel(false); }}
 			>
 				<InputField
 					label="Model Name"
@@ -193,10 +245,10 @@ export default function Models() {
 				{ error && (<label style={{ color: "red" }}>{error}</label>)}
 				<button
 					className="models-search-button midsized-button"
-					onClick={() => { handleAdd(); }}
-					disabled={disableAddButton}
+					onClick={() => { isAddModel ? handleAdd() : handleEdit(); }}
+					disabled={disableDeleteButton}
 				>
-					Add
+					{ isAddModel ? "Add" : "Apply" }
 				</button>
 			</ModalWindow>
 
