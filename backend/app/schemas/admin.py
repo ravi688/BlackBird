@@ -48,6 +48,14 @@ class HardwareModelData(BaseModel):
     model: str
     description: str
 
+class EditDeviceRequest(BaseModel):
+    id: int
+    model_name: str | None = None
+    description: str | None = None
+
+class EditDeviceResponse(HardwareModelData):
+    pass
+
 # Create Compatibility Group Request
 class CCGRequest(BaseModel):
     # This should be a unique string across all the compatibility group id names

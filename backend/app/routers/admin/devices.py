@@ -7,7 +7,9 @@ from app.schemas.admin import (
     CreateDeviceRequest,
     CreateDeviceResponse,
     HardwareModelData,
-    DeleteDevicesResponse
+    DeleteDevicesResponse,
+    EditDeviceRequest,
+    EditDeviceResponse
     )
 
 from app import auth
@@ -20,8 +22,8 @@ router = APIRouter(
     )
 
 
-@router.post("/create")
-def create_device(request: CreateDeviceRequest, response_model=CreateDeviceResponse):
+@router.post("/create", response_model=CreateDeviceResponse)
+def create_device(request: CreateDeviceRequest):
     try:
         device_id: int = database.add_hardware_model(request.model, request.description)
     except ValueError as e:
@@ -44,9 +46,21 @@ def get_device_list(response_model=list[HardwareModelData]):
     ]
     return models
 
-@router.post("/delete")
-def delete_devices(request: list[int], response_model=DeleteDevicesResponse):
+@router.post("/delete", response_model=DeleteDevicesResponse)
+def delete_devices(request: list[int]):
     # Note: remove_hardware_models doesn't throw any exception in itself
     # So let the deeper exception throws come out from the database
     rows_affected: int = database.remove_hardware_models(request)
     return DeleteDevicesResponse(rows_affected=rows_affected)
+
+@router.patch("/edit", response_model=EditDeviceResponse)
+def edit_device(request: EditDeviceRequest):
+    try:
+        model = database.edit_hardware_model(request.id, request.model_name, request.description)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=f"{e}")
+    return EditDeviceResponse(
+                id=model.id,
+                model=model.model_name,
+                description=model.description
+    )

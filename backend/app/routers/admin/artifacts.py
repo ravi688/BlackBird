@@ -32,8 +32,8 @@ def generate_object_id_and_key(filename: str) -> tuple[str, str]:
     key = f"{id}.{filename}"
     return id, key
 
-@router.post("/upload")
-def upload(request: UploadRequest, response_model=UploadResponse):
+@router.post("/upload", response_model=UploadResponse)
+def upload(request: UploadRequest):
     object_id, object_key = generate_object_id_and_key(request.filename)
     expires_in: int = 600
     upload_url = objectstorage.generate_presigned_url_for_upload(object_key, expires_in)
