@@ -4,7 +4,7 @@ interface NewModelData {
     description: string;
 }
 
-export async function createModelToServer(newModelData: NewModelData) : Promise<int> {
+export async function createModelToServer(newModelData: NewModelData) : Promise<number> {
     const response = await fetch("/api/admin/models/create", {
         method: "POST",
         headers: {
@@ -29,6 +29,30 @@ export async function createModelToServer(newModelData: NewModelData) : Promise<
     return data.device_id;
 }
 
+export async function deleteModelsToServer(modelIDs: Array<number>) : Promise<number> {
+    const response = await fetch("/api/admin/models/delete", {
+        method: "POST",
+        headers: {
+            "Content-Type" : "application/json"
+        },
+        credentials: "include",
+        body: JSON.stringify(modelIDs)
+    });
+
+    if (response.status == 401) {
+        throw new Error("Invalid credentails");
+    }
+
+    if (!response.ok) {
+        throw new Error((await response.json()).detail);
+    }
+
+    const data = await response.json();
+    if (data.rows_affected == undefined) {
+        throw new Error("Unexpectd response from the server");
+    }
+    return data.rows_affected;
+}
 
 interface ModelData {
 	modelID: number;

@@ -76,3 +76,9 @@
 	background-color: #d7e4fc;
 	color: #9ea8ba;
 }
+
+
+.delete-cancel-container {
+	display: flex;
+	gap: 80px;
+}

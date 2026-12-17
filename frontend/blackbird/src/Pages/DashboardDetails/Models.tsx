@@ -11,6 +11,7 @@ import './Models.css';
 
 
 import {
+	deleteModelsToServer,
 	createModelToServer,
 	getModelsFromServer
 } from '../../API/Models.tsx';
@@ -34,7 +35,6 @@ export default function Models() {
 	const [ models, setModels ] = useState<TableRow[]>([]);
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
 	const [ searchModelName, setSearchModelName ] = useState<string>("");
-	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
 	const [ isAddModel, setIsAddModel ] = useState<boolean>(false);
 	const defaultUserData : TableRow = {
 		modelID: -1,
@@ -44,6 +44,8 @@ export default function Models() {
 	const [ newModelData, setNewModelData ] = useState<TableRow>(defaultUserData);
 	const [ error, setError ] = useState<string | null>(null);
 	const [ disableAddButton, setDisableAddButton ] = useState<boolean>(false);
+	const [ disableDeleteButton, setDisableDeleteButton ] = useState<boolean>(false);
+	const [ isDeletePrompt, setIsDeletePrompt ] = useState<boolean>(false);
 
 	async function PopulateModels() {
 		try {
@@ -65,7 +67,6 @@ export default function Models() {
 	const handleOnSelectionChange = (selectedRowIndices: Set<number>) => 
 	{
 		setSelectedIds(selectedRowIndices);
-		setNumRowsSelected(selectedRowIndices.size);
 	};
 
 	const handleAdd = async () => {
@@ -95,6 +96,37 @@ export default function Models() {
 		PopulateModels();
 	}
 
+	const handleDelete = async () => {
+		try {
+			const modelIDsForDelete = Array.from(selectedIds, id => (models[id].modelID));
+			console.log(`delete: ${modelIDsForDelete}`);
+			const result = await deleteModelsToServer(modelIDsForDelete);
+		} catch(err) {
+			if(err instanceof Error)
+				setError(err.messsage)
+			else
+				setError("Something went wrong")
+			setDisableDeleteButton(false);
+			return;
+		}
+		console.log("closing the delete prompt");
+		// Success
+		setSelectedIds(new Set<number>());
+		setDisableDeleteButton(false);
+		setIsDeletePrompt(false);
+		// Re-populate the Models
+		PopulateModels();
+	}
+
+	const onDeleteClick = () => {
+		setError(null);
+		setIsDeletePrompt(true);
+	}
+
+	const handleCancel = () => {
+		setIsDeletePrompt(false);
+	}
+
 	const onCreateClick = () => {
 		// Set error to null as previous attempts might have resulted in non-null values for 'error'
 		setError(null);
@@ -114,8 +146,8 @@ export default function Models() {
 				<div className="models-buttons-input-container">
 					<div className="models-table-buttons-container">
 						<button className="models-search-button" onClick={() => { onCreateClick(); }} >Create</button>
-						<button className="models-search-button" disabled={numRowsSelected == 0}>Delete</button>
-						<button className="models-search-button" disabled={numRowsSelected != 1}>Edit</button>
+						<button className="cancel-delete-button" onClick={onDeleteClick} disabled={selectedIds.size == 0}>Delete</button>
+						<button className="models-search-button" disabled={selectedIds.size != 1}>Edit</button>
 					</div>
 					<div className="search-bar-container">
 						<input className="models-search-input"
@@ -166,6 +198,31 @@ export default function Models() {
 				>
 					Add
 				</button>
+			</ModalWindow>
+
+			<ModalWindow
+				title="Are you sure?"
+				open={isDeletePrompt}
+				onOutsideClick={() => { setIsDeletePrompt(false); }}
+			>
+
+				{ error && (<label style={{ color: "red" }}>{error}</label>)}
+				<div className="delete-cancel-container">
+					<button
+						className="cancel-delete-button midsized-button"
+						onClick={() => { handleDelete(); }}
+						disabled={disableDeleteButton}
+					>
+					Yes
+					</button>
+					<button
+						className="models-search-button midsized-button"
+						onClick={() => { handleCancel(); }}
+						disabled={disableDeleteButton}
+					>
+					Cancel
+					</button>
+				</div>
 			</ModalWindow>
 		</div>
 	);
