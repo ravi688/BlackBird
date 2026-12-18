@@ -13,37 +13,21 @@ import {
 
 import './CompatibilityGroups.css';
 
-interface Model {
-	modelID: number;
-	modelName: string;
-}
+import {
+ 	getModelsForGroupFromServer,
+ 	getGroupsFromServer,
+} from '../../API/CompatibilityGroups.tsx';
 
-interface TableRow {
-	groupID: number;
-	groupName: string;
-	description: string;
-	models: Array<Model>;
-}
+import type {
+	CompatibilityGroup,
+	GroupModelData,
+} from '../../API/CompatibilityGroups.tsx';
 
-function getModelsFromServerForGroupID(groupID: number) : Array<Model> {
-	return Array.from({ length: 5 + groupID * 5 }, (_, index) => ({
-		modelID: index * 2 + groupID,
-		modelName: `HB-IPKVM-HK-${String(index + 1).padStart(3, "0")}-R1`
-	}));
-}
-
-async function getGroupsFromServer(): Promise<TableRow[]> {
-    return Array.from({ length: 40 }, (_, index) => ({
-        groupID: index,
-        groupName: `HB-IPKVM-R1`,
-        description: "KVM over IP device with hardware revision R1",
-        models: getModelsFromServerForGroupID(index)
-    }));
-}
 
 export default function CompatibilityGroups() {
 
-	const [ groups, setGroups ] = useState<TableRow[]>([]);
+	const [ groups, setGroups ] = useState<CompatibilityGroup[]>([]);
+	const [ models, setModels ] = useState<GroupModelData[]>([]);
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
 	const [ selectedModelIds, setSelectedModelIds ] = useState<Set<number>>(new Set<number>());
 	const [ searchGroupName, setSearchGroupName ] = useState<string>("");
@@ -51,23 +35,21 @@ export default function CompatibilityGroups() {
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
 	const [ numModelsSelected, setNumModelsSelected] = useState<number>(0);
 	const [ isCreateGroup, setIsCreateGroup ] = useState<boolean>(false);
-	const defaultGroupData : TableRow = {
+	const defaultGroupData : CompatibilityGroup = {
 		groupID: -1,
 		groupName: "",
 		description: "",
-		models : []
 	};
-	const [ selectedGroup, setSelectedGroup ] = useState<TableRow | null>(null);
-	const [ newGroupData, setNewGroupData ] = useState<TableRow>(defaultGroupData);
+	const [ selectedGroup, setSelectedGroup ] = useState<CompatibilityGroup | null>(null);
+	const [ newGroupData, setNewGroupData ] = useState<CompatibilityGroup>(defaultGroupData);
 
 	async function PopulateGroups() {
 		try {
 			const result = await getGroupsFromServer();
-			const upstreamGroups : TableRow[]= result.map((d) => ({
+			const upstreamGroups : CompatibilityGroup[]= result.map((d) => ({
                                                 groupID: d.groupID,
                                                 groupName: d.groupName,
                                                 description: d.description,
-                                                models: d.models
                                             }));
                                         setGroups(upstreamGroups);
 		} catch(err) {
@@ -82,7 +64,26 @@ export default function CompatibilityGroups() {
 	{
 		if(selectedRowIndices.size == 1) {
 			const selectedRowIndex: number = [...selectedRowIndices][0];
-			setSelectedGroup(groups[selectedRowIndex]);
+			const group = groups[selectedRowIndex];
+			setSelectedGroup(group);
+			(async () => {
+				try {
+					console.log(group.groupID);
+					const result = await getModelsForGroupFromServer(group.groupID);
+					const fetchedModels = result.map((m: any) => ({
+						modelID: m.modelID,
+						modelName: m.modelName
+					}));
+					setModels(fetchedModels);
+				} catch(err) {
+					if(err instanceof Error) {
+						console.error(err.message)
+					}
+					else {
+						console.error(err);
+					}
+				}
+			})();
 		}
 		else {
 			setSelectedGroup(null);
@@ -113,12 +114,12 @@ export default function CompatibilityGroups() {
 		setIsCreateGroup(true);
 	}
 
-	const columns: ColumnDescription<TableRow>[] = [
-                { name: "Group ID", value: (row) => row.groupID < 0 ? "NEW" : row.groupID },
+	const columns: ColumnDescription<CompatibilityGroup>[] = [
+                { name: "Group ID", value: (row) => row.groupID },
                 { name: "Group Name", value: (row) => row.groupName },
             ];
-	const modelColumns: ColumnDescription<Model>[] = [
-                { name: "Model ID", value: (row) => row.modelID < 0 ? "NEW" : row.modelID },
+	const modelColumns: ColumnDescription<GroupModelData>[] = [
+                { name: "Model ID", value: (row) => row.modelID },
                 { name: "Model Name", value: (row) => row.modelName },
             ];
 	return (
@@ -180,7 +181,7 @@ export default function CompatibilityGroups() {
 								onKeyRequire={(row) => row.modelID}
 								onSelectionChange={handleOnModelSelectionChange}
 								selection={selectedModelIds}
-								columns={modelColumns} data={selectedGroup.models}
+								columns={modelColumns} data={models}
 							/>
 						</div>
 					</div>
