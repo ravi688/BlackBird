@@ -5,7 +5,7 @@ from fastapi import (
     Depends,
 )
 
-from app.schemas.admin import LoginRequest
+from app.schemas.admin_auth import LoginRequest
 from app import auth
 
 router = APIRouter(

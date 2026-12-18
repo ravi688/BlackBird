@@ -3,7 +3,7 @@ from fastapi import (
     HTTPException,
     Depends,
 )
-from app.schemas.admin import (
+from app.schemas.devices import (
     CreateDeviceRequest,
     CreateDeviceResponse,
     HardwareModelData,
