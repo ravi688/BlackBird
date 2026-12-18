@@ -7,8 +7,7 @@ from fastapi import (
     Depends,
 )
 
-from app.schemas.admin import (
-    LoginRequest,
+from app.schemas.artifacts import (
     UploadRequest,
     UploadResponse,
     UploadStatusRequest

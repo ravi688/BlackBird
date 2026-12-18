@@ -5,7 +5,7 @@ from fastapi import (
     HTTPException,
     Depends
 )
-from app.schemas.admin import (
+from app.schemas.compatibility_groups import (
     CCGRequest,
     )
 from app import auth
@@ -16,7 +16,7 @@ router = APIRouter(
     dependencies=[Depends(auth.authenticate_admin)]
     )
 
-@router.post("/compatibility-groups")
+@router.post("/create")
 def create_compatibility_group(request: CCGRequest):
     try:
         database.add_compatibility_group(request.group_id, request.description)
