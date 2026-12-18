@@ -37,7 +37,7 @@ create_lastest_distribution_package = DDL("""
             distribution_package_id
         )
         VALUES (
-            NEW.group_id,
+            NEW.id,
             NULL
         );
 

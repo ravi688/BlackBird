@@ -11,3 +11,7 @@ class CompatibilityGroupData(BaseModel):
     id: int
     group_name: str
     description: str
+
+class CompatibilityGroupModelData(BaseModel):
+    id: int
+    model_name: str

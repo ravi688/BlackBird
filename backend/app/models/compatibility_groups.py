@@ -14,7 +14,7 @@ class CompatibilityGroup(database_core.Base):
 
     group_name: Mapped[str] = mapped_column(
         String(255),
-        primary_key=True,
+        unique=True,
         nullable=False
     )
 

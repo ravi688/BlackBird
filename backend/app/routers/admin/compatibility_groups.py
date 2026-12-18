@@ -7,7 +7,8 @@ from fastapi import (
 )
 from app.schemas.compatibility_groups import (
     CCGRequest,
-    CompatibilityGroupData
+    CompatibilityGroupData,
+    CompatibilityGroupModelData
     )
 from app import auth
 
@@ -20,10 +21,10 @@ router = APIRouter(
 @router.post("/create")
 def create_compatibility_group(request: CCGRequest):
     try:
-        database.add_compatibility_group(request.group_name, request.description)
+        group_id: int = database.add_compatibility_group(request.group_name, request.description)
     except Exception as e:
         raise HTTPException(status_code=403, detail=f"{e}")
-    return { "message" : "ok" }
+    return { "id" : group_id }
 
 @router.get("/list", response_model=list[CompatibilityGroupData])
 def get_compatibility_group_list():
@@ -40,3 +41,18 @@ def get_compatibility_group_list():
         for item in result
     ]
     return groups
+
+@router.get("/{group_id}/models", response_model=list[CompatibilityGroupModelData])
+def get_models_for_group(group_id: int):
+    try:
+        result = database.get_models_for_group(group_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=f"{e}")
+    models = [
+        {
+            "id" : item.id,
+            "model_name" : item.model_name
+        }
+        for item in result
+    ]
+    return models

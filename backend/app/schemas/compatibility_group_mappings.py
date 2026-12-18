@@ -4,5 +4,5 @@ from pydantic import BaseModel
 class CCGMRequest(BaseModel):
     # Valid group id, it should exist in the Compatibility Groups Table
     group_id: int
-    # Valid hardware model number, it should exist in the Hardware Models Table
-    model: str
+    # Valid hardware model id, it should exist in the Hardware Models Table
+    model_id: int

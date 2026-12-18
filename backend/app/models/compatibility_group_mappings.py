@@ -14,8 +14,8 @@ class CompatibilityGroupMapping(database_core.Base):
     )
 
     # Hardware Model Number (Globally Unique)
-    hardware_model_number: Mapped[str] = mapped_column(
-        String(50),
+    model_id: Mapped[int] = mapped_column(
+        Integer,
         primary_key=True
     )
 
