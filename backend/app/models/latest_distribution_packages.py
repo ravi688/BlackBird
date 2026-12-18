@@ -8,9 +8,9 @@ class LatestDistributionPackage(database_core.Base):
     __tablename__ = "latest_distribution_packages"
 
     # Compatibility Group ID (Primary Key)
-    compatibility_group_id: Mapped[str] = mapped_column(
-        String(255),
-        ForeignKey("compatibility_groups.group_id"),
+    compatibility_group_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("compatibility_groups.id"),
         primary_key=True
     )
 

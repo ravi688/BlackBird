@@ -19,7 +19,7 @@ router = APIRouter(
 @router.post("/create")
 def create_compatibility_group(request: CCGRequest):
     try:
-        database.add_compatibility_group(request.group_id, request.description)
+        database.add_compatibility_group(request.group_name, request.description)
     except Exception as e:
         raise HTTPException(status_code=403, detail=f"{e}")
     return { "message" : "ok" }
