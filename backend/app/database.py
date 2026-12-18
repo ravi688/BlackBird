@@ -14,7 +14,7 @@ def get_group_for_model(session, model_name: str) -> str | None:
             .where(CompatibilityGroupMapping.hardware_model_number == model_name))
     return session.execute(stmt).scalar_one_or_none()
 
-def get_distribution_package_for_group(session, group_id: str) -> DistributionPackageRegistry:
+def get_distribution_package_for_group(session, group_id: int) -> DistributionPackageRegistry:
         stmt = (select(LatestDistributionPackage.distribution_package_id)
                 .where(LatestDistributionPackage.compatibility_group_id == group_id))
         package_id = session.execute(stmt).scalar_one_or_none()
@@ -163,17 +163,17 @@ def get_hardware_models() -> list[HardwareModel]:
             return models
 
 # Params:
-#   group_id: name of the compatibility group in string format
+#   group_name: name of the compatibility group in string format
 #   desc: small description about the compatiblity group
 # Returns: nothing
-def add_compatibility_group(group_id: str, desc: str):
+def add_compatibility_group(group_name: str, desc: str):
     with database_core.SessionLocal() as session:
         # Check if a compatibility group with the same name already exists
-        stmt = select(CompatibilityGroup).where(CompatibilityGroup.group_id == group_id)
+        stmt = select(CompatibilityGroup).where(CompatibilityGroup.group_name == group_name)
         result = session.execute(stmt).scalar_one_or_none()
         if result is None:
             # Add a new row
-            new_row = CompatibilityGroup(group_id=group_id, description=desc)
+            new_row = CompatibilityGroup(group_name=group_name, description=desc)
             session.add(new_row)
             session.commit()
         else:
@@ -183,7 +183,7 @@ def add_compatibility_group(group_id: str, desc: str):
 def add_compatibility_group_mapping(group_id: str, model: str):
     with database_core.SessionLocal() as session:
         # Ensure that group_id exists
-        stmt = select(CompatibilityGroup).where(CompatibilityGroup.group_id == group_id)
+        stmt = select(CompatibilityGroup).where(CompatibilityGroup.id == group_id)
         group = session.execute(stmt).scalar_one_or_none()
         if group is None:
             raise ValueError(f"No compatibility group exists with name {group_id}")
@@ -225,7 +225,7 @@ def add_distribution_package(
         session.commit()
         return new_row.id
 
-def update_latest_distribution_package(group_id: str, package_id: int):
+def update_latest_distribution_package(group_id: int, package_id: int):
     with database_core.SessionLocal() as session:
         stmt = select(LatestDistributionPackage).where(
             LatestDistributionPackage.compatibility_group_id == group_id

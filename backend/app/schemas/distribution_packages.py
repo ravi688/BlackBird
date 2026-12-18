@@ -5,7 +5,7 @@ class CDPRequest(BaseModel):
     # The file being referred here will be distributed across the devices mentioned.
     object_id: str
     # Valid compatibility group id
-    group_id: str
+    group_id: int
     # Priority of this update/distribution
     # Possible values: High, Medium, Low
     priority: str
