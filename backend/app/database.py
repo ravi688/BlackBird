@@ -9,9 +9,14 @@ from app.models.distribution_package_registry import DistributionPackageRegistry
 from app.models.latest_distribution_packages import LatestDistributionPackage
 from app.models.compatibility_group_mappings import CompatibilityGroupMapping
 
+def get_model_id_from_name(session, model_name: str) -> int | None:
+    stmt = select(HardwareModel.id).where(HardwareModel.model_name == model_name)
+    return session.execute(stmt).scalar_one_or_none()
+
 def get_group_for_model(session, model_name: str) -> str | None:
+    model_id: int = get_model_id_from_name(session, model_name)
     stmt = (select(CompatibilityGroupMapping.compatibility_group_id)
-            .where(CompatibilityGroupMapping.hardware_model_number == model_name))
+            .where(CompatibilityGroupMapping.model_id == model_id))
     return session.execute(stmt).scalar_one_or_none()
 
 def get_distribution_package_for_group(session, group_id: int) -> DistributionPackageRegistry:
@@ -176,6 +181,7 @@ def add_compatibility_group(group_name: str, desc: str):
             new_row = CompatibilityGroup(group_name=group_name, description=desc)
             session.add(new_row)
             session.commit()
+            return new_row.id
         else:
             raise ValueError("Compatibility Group with the same name already exists")
         return
@@ -192,7 +198,32 @@ def get_compatibility_groups() -> list[CompatibilityGroup]:
         else:
             return groups
 
-def add_compatibility_group_mapping(group_id: str, model: str):
+def get_model_from_id(session, model_id: int) -> HardwareModel | None:
+    stmt = select(HardwareModel).where(HardwareModel.id == model_id)
+    return session.execute(stmt).scalar_one_or_none()
+
+def get_model_name_from_id(session, model_id: int) -> str | None:
+    model = get_model_from_id(session, model_id)
+    if model is None:
+        return None
+    else:
+        return model.model_name
+
+def get_models_for_group(group_id: int) -> list[HardwareModel]:
+    with database_core.SessionLocal() as session:
+        stmt = select(CompatibilityGroup).where(CompatibilityGroup.id == group_id)
+        result = session.execute(stmt).scalar_one_or_none()
+        if result is None:
+            raise LookupError("No compatibility group found for the given group id")
+        else:
+            mappings = result.hardware_models
+            models = [
+                get_model_from_id(session, item.model_id)
+                for item in mappings
+            ]
+            return models
+
+def add_compatibility_group_mapping(group_id: str, model_id: int):
     with database_core.SessionLocal() as session:
         # Ensure that group_id exists
         stmt = select(CompatibilityGroup).where(CompatibilityGroup.id == group_id)
@@ -200,20 +231,19 @@ def add_compatibility_group_mapping(group_id: str, model: str):
         if group is None:
             raise ValueError(f"No compatibility group exists with name {group_id}")
         # Ensure that hardware model name exists
-        stmt = select(HardwareModel).where(HardwareModel.model_name == model)
-        res = session.execute(stmt).scalar_one_or_none()
-        if res is None:
-            raise ValueError(f"No hardware model exist with name {model}")
+        model_name: str = get_model_name_from_id(session, model_id)
+        if model_name is None:
+            raise ValueError(f"No hardware model exist with id {model_id}")
         # Ensure that no earlier mapping is associated with the provided model name
         stmt = (select(CompatibilityGroupMapping)
-                .where(CompatibilityGroupMapping.hardware_model_number == model))
+                .where(CompatibilityGroupMapping.model_id == model_id))
         mapping = session.execute(stmt).scalar_one_or_none()
         if mapping is not None:
             raise ValueError("Model name already has mapping to a compatibility group")
         # Create a mapping
         new_row = CompatibilityGroupMapping(
                         compatibility_group_id=group_id,
-                        hardware_model_number=model
+                        model_id=model_id
                     )
         session.add(new_row)
         session.commit()
