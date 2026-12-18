@@ -180,6 +180,18 @@ def add_compatibility_group(group_name: str, desc: str):
             raise ValueError("Compatibility Group with the same name already exists")
         return
 
+# Params:
+#   None
+# Returns: list of all the compatibility group details from the compatibility groups table
+def get_compatibility_groups() -> list[CompatibilityGroup]:
+    with database_core.SessionLocal() as session:
+        stmt = select(CompatibilityGroup)
+        groups = session.execute(stmt).scalars().all()
+        if groups is None:
+            raise ValueError("Failed to get compatibility group list")
+        else:
+            return groups
+
 def add_compatibility_group_mapping(group_id: str, model: str):
     with database_core.SessionLocal() as session:
         # Ensure that group_id exists

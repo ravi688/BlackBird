@@ -6,3 +6,8 @@ class CCGRequest(BaseModel):
     group_name: str
     # Small description of this compatibility group
     description: str
+
+class CompatibilityGroupData(BaseModel):
+    id: int
+    group_name: str
+    description: str
