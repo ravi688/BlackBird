@@ -16,6 +16,7 @@ import './CompatibilityGroups.css';
 import {
  	getModelsForGroupFromServer,
  	getGroupsFromServer,
+ 	createGroupToServer
 } from '../../API/CompatibilityGroups.tsx';
 
 import type {
@@ -23,6 +24,14 @@ import type {
 	GroupModelData,
 } from '../../API/CompatibilityGroups.tsx';
 
+
+function validateInput(groupData: CompatibilityGroup) : boolean {
+	// The modelName isn't allowed to contain a whitespace character
+	const containsWhitespace = /\s/.test(groupData.groupName);
+	const isGroupNameEmpty = groupData.groupName == "";
+	const isDescriptionEmpty = groupData.description == "";
+	return !containsWhitespace && !isGroupNameEmpty && !isDescriptionEmpty;
+}
 
 export default function CompatibilityGroups() {
 
@@ -35,6 +44,7 @@ export default function CompatibilityGroups() {
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
 	const [ numModelsSelected, setNumModelsSelected] = useState<number>(0);
 	const [ isCreateGroup, setIsCreateGroup ] = useState<boolean>(false);
+	const [ disableCreateButton, setDisableCreateButton ] = useState<boolean>(false);
 	const defaultGroupData : CompatibilityGroup = {
 		groupID: -1,
 		groupName: "",
@@ -42,6 +52,7 @@ export default function CompatibilityGroups() {
 	};
 	const [ selectedGroup, setSelectedGroup ] = useState<CompatibilityGroup | null>(null);
 	const [ newGroupData, setNewGroupData ] = useState<CompatibilityGroup>(defaultGroupData);
+	const [ error, setError ] = useState<string | null>(null);
 
 	async function PopulateGroups() {
 		try {
@@ -100,13 +111,36 @@ export default function CompatibilityGroups() {
 	};
 
 	const closeCreateGroupWizard = () => {
+		setDisableCreateButton(false);
 		setNewGroupData(defaultGroupData);
 		setIsCreateGroup(false);
 	}
 
-	const handleCreate = () => {
-		// TODO: do some input validation to prompt to user to make corrections.
+	const handleGroupCreate = async () => {
+		const isValid: boolean = validateInput(newGroupData);
+		if (!isValid) {
+			setError("Input data is invalid");
+			return;
+		}
+		setDisableCreateButton(true);
+		try {
+			const result = await createGroupToServer({
+				groupName: newGroupData.groupName,
+				description: newGroupData.description
+			});
+			console.log(`created group \"${newGroupData.groupName}\" and id = ${result}`);
+		} catch(err) {
+			if(err instanceof Error)
+				setError(err.message);
+			else
+				setError("Something went wrong");
+			setDisableCreateButton(false);
+			return;
+		}
+		// Success
+		// Re-populate the Models
 		closeCreateGroupWizard();
+		PopulateGroups();
 	}
 
 	const onCreateClick = () => {
@@ -214,9 +248,11 @@ export default function CompatibilityGroups() {
 						onChange={ (e) => { setNewGroupData({...newGroupData, description: e.target.value }) }}
 						value={newGroupData.description}
 					/>
+					{ error && (<label style={{ color: "red" }}>{error}</label>) }
 					<button
 						className="compatibility-groups-search-button midsized-button"
-						onClick={() => { handleCreate(); }}
+						disabled={disableCreateButton}
+						onClick={() => { handleGroupCreate(); }}
 					>
 						Add
 					</button>
