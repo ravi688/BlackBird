@@ -19,6 +19,7 @@ import {
  	getGroupsFromServer,
  	createGroupToServer,
  	deleteGroupsToServer,
+ 	editGroupToServer,
 } from '../../API/CompatibilityGroups.tsx';
 
 import type {
@@ -46,6 +47,7 @@ export default function CompatibilityGroups() {
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
 	const [ numModelsSelected, setNumModelsSelected] = useState<number>(0);
 	const [ isCreateGroup, setIsCreateGroup ] = useState<boolean>(false);
+	const [ isEditGroup, setIsEditGroup ] = useState<boolean>(false);
 	const defaultGroupData : CompatibilityGroup = {
 		groupID: -1,
 		groupName: "",
@@ -113,7 +115,12 @@ export default function CompatibilityGroups() {
 	};
 
 	const closeCreateGroupWizard = () => {
-		setIsCreateGroup(false);
+		if(isCreateGroup) {
+			setIsCreateGroup(false);
+		}
+		else {
+			setIsEditGroup(false);
+		}
 	}
 
 	const handleGroupCreate = async () => {
@@ -130,6 +137,29 @@ export default function CompatibilityGroups() {
 		// Re-populate the Models
 		closeCreateGroupWizard();
 		PopulateGroups();
+	}
+
+	const handleGroupEdit = async () => {
+		const isValid: boolean = validateInput(newGroupData);
+		if (!isValid) {
+			throw new Error("Input data is invalid");
+		}
+		const result = await editGroupToServer(newGroupData.groupID, {
+			groupName: newGroupData.groupName,
+			description: newGroupData.description
+		});
+		console.log(`edited group \"${result.groupName}\"`);
+		// Success
+		// Re-populate the Models
+		closeCreateGroupWizard();
+		PopulateGroups();
+	}
+
+	const handleSubmit = async () => {
+		if(isCreateGroup)
+			await handleGroupCreate();
+		else
+			await handleGroupEdit();
 	}
 
 	const handleDelete = async () => {
@@ -149,6 +179,22 @@ export default function CompatibilityGroups() {
 
 	const onDeleteClick = () => {
 		setIsDeletePrompt(true);
+	}
+
+	const getSelectedGroup = () => {
+		if (selectedIds.size == 0) {
+			return undefined;
+		}
+		const index = [...selectedIds][0];
+		return groups[index];
+	}
+
+	const onEditClick = () => {
+		const group = getSelectedGroup();
+		if(group != undefined) {
+			setNewGroupData(group);
+		}
+		setIsEditGroup(true);
 	}
 
 	const onCreateClick = () => {
@@ -178,7 +224,13 @@ export default function CompatibilityGroups() {
 							>
 								Delete
 							</button>
-							<button className="compatibility-groups-search-button" disabled={numRowsSelected != 1}>Edit</button>
+							<button
+								className="compatibility-groups-search-button"
+								onClick={onEditClick}
+								disabled={numRowsSelected != 1}
+							>
+								Edit
+							</button>
 						</div>
 						<div className="compatibility-groups-search-bar-container">
 							<input className="compatibility-groups-search-input"
@@ -245,10 +297,10 @@ export default function CompatibilityGroups() {
 			</HorizontalPaneContainer>
 
 			<WizardWindow
-				title="Group Details"
-				submitLabel="Add"
-				open={isCreateGroup}
-				onSubmit={handleGroupCreate}
+				title={isCreateGroup ? "Group Details" : "Edit Group Details"}
+				submitLabel={isCreateGroup ? "Add" : "Apply"}
+				open={isCreateGroup || isEditGroup}
+				onSubmit={handleSubmit}
 				onCancel={closeCreateGroupWizard}
 			>
 				<InputField

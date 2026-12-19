@@ -35,6 +35,39 @@ export async function createGroupToServer(groupData: CompatibilityGroupData) : P
     return data.id;
 }
 
+type EditGroupData = CompatibilityGroupData;
+
+export async function editGroupToServer(groupID: number, editGroupData: EditGroupData) : Promise<CompatibilityGroup> {
+    const response = await fetch("/api/admin/compatibility-groups/edit", {
+        method: "PATCH",
+        headers: {
+            "Content-Type" : "application/json"
+        },
+        credentials: "include",
+        body: JSON.stringify({
+            id: groupID,
+            group_name: editGroupData.groupName,
+            description: editGroupData.description
+        })
+    });
+
+    if (response.status == 401) {
+        throw new Error("Invalid credentails");
+    }
+
+    if (!response.ok) {
+        throw new Error((await response.json()).detail);
+    }
+
+    const data = await response.json();
+    return {
+        groupID: data.id,
+        groupName: data.group_name,
+        description: data.description
+    } as CompatibilityGroup;
+}
+
+
 export async function deleteGroupsToServer(groupIDs: Array<number>) : Promise<number> {
     const response = await fetch("/api/admin/compatibility-groups/delete", {
         method: "POST",
