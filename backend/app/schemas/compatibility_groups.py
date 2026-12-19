@@ -18,3 +18,11 @@ class CompatibilityGroupData(BaseModel):
 class CompatibilityGroupModelData(BaseModel):
     id: int
     model_name: str
+
+class EditGroupRequest(BaseModel):
+    id: int
+    group_name: str | None = None
+    description: str | None = None
+
+class EditGroupResponse(CompatibilityGroupData):
+    pass
