@@ -198,6 +198,25 @@ def remove_groups(group_ids: list[int]) -> int:
         return result.rowcount
 
 # Params:
+#   model_id: ID of the model to be edited
+#   model_name: New model name, can be None
+#   description: New Description, can be None
+# Returns: Updated model info
+def edit_compatibility_group(group_id: int, group_name : str | None, description : str | None) -> CompatibilityGroup:
+    with database_core.SessionLocal() as session:
+        group = session.scalar(select(CompatibilityGroup).where(CompatibilityGroup.id == group_id))
+        if group is None:
+            raise LookupError("CompatibilityGroup not found")
+        # TODO: Check if the new edited name is unique across all the existing group names
+        if group_name is not None:
+            group.group_name = group_name
+        if description is not None:
+            group.description = description
+        session.commit()
+        session.refresh(group)
+        return group
+
+# Params:
 #   None
 # Returns: list of all the compatibility group details from the compatibility groups table
 def get_compatibility_groups() -> list[CompatibilityGroup]:

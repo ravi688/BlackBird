@@ -9,7 +9,9 @@ from app.schemas.compatibility_groups import (
     CCGRequest,
     DeleteGroupsResponse,
     CompatibilityGroupData,
-    CompatibilityGroupModelData
+    CompatibilityGroupModelData,
+    EditGroupRequest,
+    EditGroupResponse
     )
 from app import auth
 
@@ -33,6 +35,18 @@ def delete_groups(request: list[int]):
     # So let the deeper exception throws come out from the database
     rows_affected: int = database.remove_groups(request)
     return DeleteGroupsResponse(rows_affected=rows_affected)
+
+@router.patch("/edit", response_model=EditGroupResponse)
+def edit_group(request: EditGroupRequest):
+    try:
+        group = database.edit_compatibility_group(request.id, request.group_name, request.description)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=f"{e}")
+    return EditGroupResponse(
+                id=group.id,
+                group_name=group.group_name,
+                description=group.description
+    )
 
 @router.get("/list", response_model=list[CompatibilityGroupData])
 def get_compatibility_group_list():
