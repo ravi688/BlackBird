@@ -4,6 +4,37 @@ export interface CompatibilityGroup {
     description: string;
 }
 
+
+export interface CompatibilityGroupData {
+    groupName: string;
+    description: string;
+}
+
+export async function createGroupToServer(groupData: CompatibilityGroupData) : Promise<number> {
+    const response = await fetch("/api/admin/compatibility-groups/create", {
+        method: "POST",
+        headers: {
+            "Content-Type" : "application/json"
+        },
+        credentials: "include",
+        body: JSON.stringify({
+            "group_name" : groupData.groupName,
+            "description" : groupData.description
+        })
+    });
+
+    if (response.status == 401) {
+        throw new Error("Invalid credentails");
+    }
+
+    if (!response.ok) {
+        throw new Error((await response.json()).detail);
+    }
+
+    const data = await response.json();
+    return data.id;
+}
+
 export async function getGroupsFromServer() : Promise<CompatibilityGroup[]>
 {
     const response = await fetch("/api/admin/compatibility-groups/list", {
