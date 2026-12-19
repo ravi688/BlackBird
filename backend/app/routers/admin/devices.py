@@ -30,8 +30,8 @@ def create_device(request: CreateDeviceRequest):
         raise HTTPException(status_code=403, detail=f"{e}")
     return CreateDeviceResponse(device_id=device_id)
 
-@router.get("/list")
-def get_device_list(response_model=list[HardwareModelData]):
+@router.get("/list", response_model=list[HardwareModelData])
+def get_device_list():
     try:
         result = database.get_hardware_models()
     except ValueError as e:
