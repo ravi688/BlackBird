@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
 import ModalWindow from '../../components/ModalWindow/ModalWindow.tsx';
+import DeletePromptWindow from '../../components/DeletePromptWindow/DeletePromptWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import TextArea from '../../components/TextArea/TextArea.tsx';
 import { 
@@ -16,7 +17,8 @@ import './CompatibilityGroups.css';
 import {
  	getModelsForGroupFromServer,
  	getGroupsFromServer,
- 	createGroupToServer
+ 	createGroupToServer,
+ 	deleteGroupsToServer,
 } from '../../API/CompatibilityGroups.tsx';
 
 import type {
@@ -53,6 +55,7 @@ export default function CompatibilityGroups() {
 	const [ selectedGroup, setSelectedGroup ] = useState<CompatibilityGroup | null>(null);
 	const [ newGroupData, setNewGroupData ] = useState<CompatibilityGroup>(defaultGroupData);
 	const [ error, setError ] = useState<string | null>(null);
+	const [ isDeletePrompt, setIsDeletePrompt ] = useState<boolean>(false);
 
 	async function PopulateGroups() {
 		try {
@@ -143,6 +146,25 @@ export default function CompatibilityGroups() {
 		PopulateGroups();
 	}
 
+	const handleDelete = async () => {
+		const groupIDsForDelete = Array.from(selectedIds, id => (groups[id].groupID));
+		await deleteGroupsToServer(groupIDsForDelete);
+		console.log("closing the delete prompt");
+		// Success
+		setSelectedIds(new Set<number>());
+		setIsDeletePrompt(false);
+		// Re-populate the Models
+		PopulateGroups();
+	}
+
+	const handleCancel = async () => {
+		setIsDeletePrompt(false);
+	}
+
+	const onDeleteClick = () => {
+		setIsDeletePrompt(true);
+	}
+
 	const onCreateClick = () => {
 		setNewGroupData(defaultGroupData);
 		setIsCreateGroup(true);
@@ -163,7 +185,13 @@ export default function CompatibilityGroups() {
 					<div className="compatibility-groups-buttons-input-container">
 						<div className="compatibility-groups-table-buttons-container">
 							<button className="compatibility-groups-search-button" onClick={() => { onCreateClick(); }} >Create</button>
-							<button className="compatibility-groups-search-button" disabled={numRowsSelected == 0}>Delete</button>
+							<button
+								className="compatibility-groups-search-button"
+								onClick={onDeleteClick}
+								disabled={numRowsSelected == 0}
+							>
+								Delete
+							</button>
 							<button className="compatibility-groups-search-button" disabled={numRowsSelected != 1}>Edit</button>
 						</div>
 						<div className="compatibility-groups-search-bar-container">
@@ -257,6 +285,7 @@ export default function CompatibilityGroups() {
 						Add
 					</button>
 			</ModalWindow>
+			<DeletePromptWindow title="Are you sure?" open={isDeletePrompt} onDelete={handleDelete} onCancel={handleCancel}/>
 		</div>
 	);
 }
