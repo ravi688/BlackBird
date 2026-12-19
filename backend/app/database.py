@@ -187,6 +187,17 @@ def add_compatibility_group(group_name: str, desc: str):
         return
 
 # Params:
+#   group_ids: list of group IDs
+# Returns: number of rows affected
+# NOTE: It ignores the ids which are invalid and the rest are removed
+def remove_groups(group_ids: list[int]) -> int:
+    with database_core.SessionLocal() as session:
+        stmt = delete(CompatibilityGroup).where(CompatibilityGroup.id.in_(group_ids))
+        result = session.execute(stmt)
+        session.commit()
+        return result.rowcount
+
+# Params:
 #   None
 # Returns: list of all the compatibility group details from the compatibility groups table
 def get_compatibility_groups() -> list[CompatibilityGroup]:

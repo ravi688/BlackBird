@@ -7,6 +7,9 @@ class CCGRequest(BaseModel):
     # Small description of this compatibility group
     description: str
 
+class DeleteGroupsResponse(BaseModel):
+    rows_affected: int
+
 class CompatibilityGroupData(BaseModel):
     id: int
     group_name: str
