@@ -5,6 +5,7 @@ import type { ColumnDescription } from '../../components/SelectTable/SelectTable
 import ModalWindow from '../../components/ModalWindow/ModalWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import TextArea from '../../components/TextArea/TextArea.tsx';
+import DeletePromptWindow from '../../components/DeletePromptWindow/DeletePromptWindow.tsx';
 
 import './Models.css';
 
@@ -98,22 +99,11 @@ export default function Models() {
 	}
 
 	const handleDelete = async () => {
-		try {
-			const modelIDsForDelete = Array.from(selectedIds, id => (models[id].modelID));
-			setDisableDeleteButton(true);
-			await deleteModelsToServer(modelIDsForDelete);
-		} catch(err) {
-			if(err instanceof Error)
-				setError(err.message)
-			else
-				setError("Something went wrong")
-			setDisableDeleteButton(false);
-			return;
-		}
+		const modelIDsForDelete = Array.from(selectedIds, id => (models[id].modelID));
+		await deleteModelsToServer(modelIDsForDelete);
 		console.log("closing the delete prompt");
 		// Success
 		setSelectedIds(new Set<number>());
-		setDisableDeleteButton(false);
 		setIsDeletePrompt(false);
 		// Re-populate the Models
 		PopulateModels();
@@ -256,30 +246,8 @@ export default function Models() {
 				</button>
 			</ModalWindow>
 
-			<ModalWindow
-				title="Are you sure?"
-				open={isDeletePrompt}
-				onOutsideClick={() => { setIsDeletePrompt(false); }}
-			>
-
-				{ error && (<label style={{ color: "red" }}>{error}</label>)}
-				<div className="delete-cancel-container">
-					<button
-						className="cancel-delete-button midsized-button"
-						onClick={() => { handleDelete(); }}
-						disabled={disableDeleteButton}
-					>
-					Yes
-					</button>
-					<button
-						className="models-search-button midsized-button"
-						onClick={() => { handleCancel(); }}
-						disabled={disableDeleteButton}
-					>
-					Cancel
-					</button>
-				</div>
-			</ModalWindow>
+			<DeletePromptWindow title="Are you sure?" open={isDeletePrompt} onDelete={handleDelete} onCancel={handleCancel}/>
+			
 		</div>
 	);
 }
