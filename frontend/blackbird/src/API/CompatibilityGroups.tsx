@@ -35,6 +35,31 @@ export async function createGroupToServer(groupData: CompatibilityGroupData) : P
     return data.id;
 }
 
+export async function deleteGroupsToServer(groupIDs: Array<number>) : Promise<number> {
+    const response = await fetch("/api/admin/compatibility-groups/delete", {
+        method: "POST",
+        headers: {
+            "Content-Type" : "application/json"
+        },
+        credentials: "include",
+        body: JSON.stringify(groupIDs)
+    });
+
+    if (response.status == 401) {
+        throw new Error("Invalid credentails");
+    }
+
+    if (!response.ok) {
+        throw new Error((await response.json()).detail);
+    }
+
+    const data = await response.json();
+    if (data.rows_affected == undefined) {
+        throw new Error("Unexpectd response from the server");
+    }
+    return data.rows_affected;
+}
+
 export async function getGroupsFromServer() : Promise<CompatibilityGroup[]>
 {
     const response = await fetch("/api/admin/compatibility-groups/list", {
