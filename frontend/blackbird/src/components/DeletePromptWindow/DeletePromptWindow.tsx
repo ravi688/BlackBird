@@ -28,8 +28,8 @@ export default function DeletePromptWindow({
 				setError(err.message)
 			else
 				setError("Something went wrong")
+		} finally {
 			setDisableDeleteButton(false);
-			return;
 		}
 	}
 	return (
