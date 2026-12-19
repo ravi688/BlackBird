@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
-import ModalWindow from '../../components/ModalWindow/ModalWindow.tsx';
+import WizardWindow from '../../components/WizardWindow/WizardWindow.tsx';
 import DeletePromptWindow from '../../components/DeletePromptWindow/DeletePromptWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import TextArea from '../../components/TextArea/TextArea.tsx';
@@ -46,7 +46,6 @@ export default function CompatibilityGroups() {
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
 	const [ numModelsSelected, setNumModelsSelected] = useState<number>(0);
 	const [ isCreateGroup, setIsCreateGroup ] = useState<boolean>(false);
-	const [ disableCreateButton, setDisableCreateButton ] = useState<boolean>(false);
 	const defaultGroupData : CompatibilityGroup = {
 		groupID: -1,
 		groupName: "",
@@ -114,32 +113,19 @@ export default function CompatibilityGroups() {
 	};
 
 	const closeCreateGroupWizard = () => {
-		setDisableCreateButton(false);
-		setNewGroupData(defaultGroupData);
 		setIsCreateGroup(false);
 	}
 
 	const handleGroupCreate = async () => {
 		const isValid: boolean = validateInput(newGroupData);
 		if (!isValid) {
-			setError("Input data is invalid");
-			return;
+			throw new Error("Input data is invalid");
 		}
-		setDisableCreateButton(true);
-		try {
-			const result = await createGroupToServer({
-				groupName: newGroupData.groupName,
-				description: newGroupData.description
-			});
-			console.log(`created group \"${newGroupData.groupName}\" and id = ${result}`);
-		} catch(err) {
-			if(err instanceof Error)
-				setError(err.message);
-			else
-				setError("Something went wrong");
-			setDisableCreateButton(false);
-			return;
-		}
+		const result = await createGroupToServer({
+			groupName: newGroupData.groupName,
+			description: newGroupData.description
+		});
+		console.log(`created group \"${newGroupData.groupName}\" and id = ${result}`);
 		// Success
 		// Re-populate the Models
 		closeCreateGroupWizard();
@@ -258,33 +244,28 @@ export default function CompatibilityGroups() {
 				</HorizontalRightPane>
 			</HorizontalPaneContainer>
 
-			<ModalWindow
-				open={isCreateGroup}
-				onOutsideClick={() => { closeCreateGroupWizard(); }}
+			<WizardWindow
 				title="Group Details"
+				submitLabel="Add"
+				open={isCreateGroup}
+				onSubmit={handleGroupCreate}
+				onCancel={closeCreateGroupWizard}
 			>
-					<InputField
-						label="Group Name"
-						type="text"
-						placeholder="HB-IPKVM-R1"
-						onChange={ (e) => { setNewGroupData({...newGroupData, groupName: e.target.value }) }}
-						value={newGroupData.groupName}
-					/>
-					<TextArea
-						label="Description"
-						placeholder="Multiport KVM over IP devices with hardware revision R1"
-						onChange={ (e) => { setNewGroupData({...newGroupData, description: e.target.value }) }}
-						value={newGroupData.description}
-					/>
-					{ error && (<label style={{ color: "red" }}>{error}</label>) }
-					<button
-						className="compatibility-groups-search-button midsized-button"
-						disabled={disableCreateButton}
-						onClick={() => { handleGroupCreate(); }}
-					>
-						Add
-					</button>
-			</ModalWindow>
+				<InputField
+					label="Group Name"
+					type="text"
+					placeholder="HB-IPKVM-R1"
+					onChange={ (e) => { setNewGroupData({...newGroupData, groupName: e.target.value }) }}
+					value={newGroupData.groupName}
+				/>
+				<TextArea
+					label="Description"
+					placeholder="Multiport KVM over IP devices with hardware revision R1"
+					onChange={ (e) => { setNewGroupData({...newGroupData, description: e.target.value }) }}
+					value={newGroupData.description}
+				/>
+			</WizardWindow>
+
 			<DeletePromptWindow title="Are you sure?" open={isDeletePrompt} onDelete={handleDelete} onCancel={handleCancel}/>
 		</div>
 	);
