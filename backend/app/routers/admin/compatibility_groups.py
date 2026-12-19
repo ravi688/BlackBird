@@ -7,6 +7,7 @@ from fastapi import (
 )
 from app.schemas.compatibility_groups import (
     CCGRequest,
+    DeleteGroupsResponse,
     CompatibilityGroupData,
     CompatibilityGroupModelData
     )
@@ -25,6 +26,13 @@ def create_compatibility_group(request: CCGRequest):
     except Exception as e:
         raise HTTPException(status_code=403, detail=f"{e}")
     return { "id" : group_id }
+
+@router.post("/delete", response_model=DeleteGroupsResponse)
+def delete_groups(request: list[int]):
+    # Note: remove_groups doesn't throw any exception in itself
+    # So let the deeper exception throws come out from the database
+    rows_affected: int = database.remove_groups(request)
+    return DeleteGroupsResponse(rows_affected=rows_affected)
 
 @router.get("/list", response_model=list[CompatibilityGroupData])
 def get_compatibility_group_list():
