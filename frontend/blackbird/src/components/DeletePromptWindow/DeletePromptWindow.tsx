@@ -38,6 +38,7 @@ export default function DeletePromptWindow({
 			open={open}
 			onOutsideClick={() => {
 				onCancel();
+				setError(null);
 			}}
 		>
 			{ error && (<label style={{ color: "red" }}>{error}</label>)}

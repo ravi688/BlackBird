@@ -42,6 +42,7 @@ export default function WizardWindow({
 			open={open}
 			onOutsideClick={() => {
 				onCancel();
+				setError(null);
 			}}
 		>
 			{children}
