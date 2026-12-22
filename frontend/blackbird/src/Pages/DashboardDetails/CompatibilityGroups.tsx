@@ -292,7 +292,7 @@ export default function CompatibilityGroups() {
 						<div className="compatibility-groups-table-buttons-container">
 							<button className="compatibility-groups-search-button" onClick={() => { onCreateClick(); }} >Create</button>
 							<button
-								className="compatibility-groups-search-button"
+								className="cancel-delete-button"
 								onClick={onDeleteClick}
 								disabled={numRowsSelected == 0}
 							>
@@ -334,7 +334,7 @@ export default function CompatibilityGroups() {
 						<div className="compatibility-groups-table-buttons-container">
 							<button className="compatibility-groups-search-button" onClick={onCreateModelClick}>Add</button>
 							<button
-								className="compatibility-groups-search-button"
+								className="cancel-delete-button"
 								onClick={onDeleteModelClick}
 								disabled={selectedModelIds.size == 0}
 							>
