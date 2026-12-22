@@ -390,8 +390,6 @@ export default function CompatibilityGroups() {
 				/>
 			</WizardWindow>
 
-			<DeletePromptWindow title="Are you sure?" open={isDeletePrompt} onDelete={handleDelete} onCancel={handleCancel}/>
-
 			<WizardWindow
 				title="Select a Model to Add"
 				submitLabel="Add"
