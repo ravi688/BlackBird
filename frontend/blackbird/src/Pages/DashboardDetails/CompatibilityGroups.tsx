@@ -16,12 +16,17 @@ import {
 import './CompatibilityGroups.css';
 
 import {
+	addModelToGroupToServer,
  	getModelsForGroupFromServer,
  	getGroupsFromServer,
  	createGroupToServer,
  	deleteGroupsToServer,
  	editGroupToServer,
 } from '../../API/CompatibilityGroups.tsx';
+
+import {
+	getModelsFromServer
+} from '../../API/Models.tsx';
 
 import type {
 	CompatibilityGroup,
@@ -43,16 +48,22 @@ export default function CompatibilityGroups() {
 	const [ models, setModels ] = useState<GroupModelData[]>([]);
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
 	const [ selectedModelIds, setSelectedModelIds ] = useState<Set<number>>(new Set<number>());
+	
+	const [ addableModels, setAddableModels ] = useState<GroupModelData[]>([]);
+	const [ selectedAddableIds, setSelectedAddableIds ] = useState<Set<number>>(new Set<number>());
+
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
 	const [ numModelsSelected, setNumModelsSelected] = useState<number>(0);
 	const [ isCreateGroup, setIsCreateGroup ] = useState<boolean>(false);
 	const [ isEditGroup, setIsEditGroup ] = useState<boolean>(false);
+	const [ isAddModel, setIsAddModel ] = useState<boolean>(false);
 	const defaultGroupData : CompatibilityGroup = {
 		groupID: -1,
 		groupName: "",
 		description: "",
 	};
 	const [ selectedGroup, setSelectedGroup ] = useState<CompatibilityGroup | null>(null);
+	const [ selectedModel, setSelectedModel ] = useState<GroupModelData | null>(null);
 	const [ newGroupData, setNewGroupData ] = useState<CompatibilityGroup>(defaultGroupData);
 	const [ isDeletePrompt, setIsDeletePrompt ] = useState<boolean>(false);
 
@@ -73,30 +84,39 @@ export default function CompatibilityGroups() {
 		PopulateGroups();
 	}, []);
 
+	const populateModelsForSelectedGroup = async () => {
+		try {
+			if(selectedGroup != null) {
+				console.log(`Fetching Models for group ID: ${selectedGroup.groupID}`);
+				const result = await getModelsForGroupFromServer(selectedGroup.groupID);
+				const fetchedModels = result.map((m: any) => ({
+					modelID: m.modelID,
+					modelName: m.modelName
+				}));
+				setModels(fetchedModels);
+			} else {
+				setModels([]);
+			}
+		} catch(err) {
+			if(err instanceof Error) {
+				console.error(err.message)
+			}
+			else {
+				console.error(err);
+			}
+		}
+	}
+
+	useEffect(() => {
+		populateModelsForSelectedGroup();
+	}, [selectedGroup]);
+
 	const handleOnSelectionChange = (selectedRowIndices: Set<number>) => 
 	{
 		if(selectedRowIndices.size == 1) {
 			const selectedRowIndex: number = [...selectedRowIndices][0];
 			const group = groups[selectedRowIndex];
 			setSelectedGroup(group);
-			(async () => {
-				try {
-					console.log(group.groupID);
-					const result = await getModelsForGroupFromServer(group.groupID);
-					const fetchedModels = result.map((m: any) => ({
-						modelID: m.modelID,
-						modelName: m.modelName
-					}));
-					setModels(fetchedModels);
-				} catch(err) {
-					if(err instanceof Error) {
-						console.error(err.message)
-					}
-					else {
-						console.error(err);
-					}
-				}
-			})();
 		}
 		else {
 			setSelectedGroup(null);
@@ -111,6 +131,20 @@ export default function CompatibilityGroups() {
 		setSelectedModelIds(selectedRowIndices);
 		setNumModelsSelected(selectedRowIndices.size);
 	};
+
+	const handleOnAddableModelSelectionChange = (selectedRowIndices: Set<number>) =>
+	{
+		if(selectedRowIndices.size == 1) {
+			const selectedRowIndex: number = [...selectedRowIndices][0];
+			const model = addableModels[selectedRowIndex];
+			setSelectedModel(model);
+		}
+		else {
+			setSelectedModel(null);
+		}
+		setSelectedAddableIds(selectedRowIndices);
+	};
+
 
 	const closeCreateGroupWizard = () => {
 		if(isCreateGroup) {
@@ -200,6 +234,30 @@ export default function CompatibilityGroups() {
 		setIsCreateGroup(true);
 	}
 
+	const onCreateModelClick = async () => {
+		const result = await getModelsFromServer();
+		const fetchedModels: GroupModelData[] = result.map((d) => ({
+			modelID: d.modelID,
+			modelName: d.modelName
+		}));
+		setAddableModels(fetchedModels);
+		setIsAddModel(true);
+	}
+
+	const closeAddModelWizard = () => {
+		setIsAddModel(false);
+		setSelectedAddableIds(new Set<number>());
+		setAddableModels([]);
+		populateModelsForSelectedGroup();
+	}
+
+	const handleAddModel = async () => {
+		if(selectedGroup == null || selectedModel == null)
+			return;
+		await addModelToGroupToServer(selectedGroup.groupID, selectedModel.modelID);
+		closeAddModelWizard();
+	}
+
 	const columns: ColumnDescription<CompatibilityGroup>[] = [
                 { name: "Group ID", value: (row) => row.groupID },
                 { name: "Group Name", value: (row) => row.groupName },
@@ -256,7 +314,7 @@ export default function CompatibilityGroups() {
 					</div>
 					<div className="group-models-buttons-input-container">
 						<div className="compatibility-groups-table-buttons-container">
-							<button className="compatibility-groups-search-button">Add</button>
+							<button className="compatibility-groups-search-button" onClick={onCreateModelClick}>Add</button>
 							<button className="compatibility-groups-search-button" disabled={numModelsSelected == 0}>Delete</button>
 						</div>
 						<SearchBar
@@ -309,6 +367,31 @@ export default function CompatibilityGroups() {
 			</WizardWindow>
 
 			<DeletePromptWindow title="Are you sure?" open={isDeletePrompt} onDelete={handleDelete} onCancel={handleCancel}/>
+
+			<WizardWindow
+				title="Select a Model to Add"
+				submitLabel="Add"
+				submitDisabled={selectedAddableIds.size != 1}
+				open={isAddModel}
+				onSubmit={handleAddModel}
+				onCancel={closeAddModelWizard}
+			>
+				<SearchBar
+					placeholder="Search by Model Name"
+					submitLabel="Search"
+					onSubmit={(modelName: string) => { console.log("Model Name to search: ", modelName); }}
+				/>
+				<div className="group-models-table-container">
+					<div className="compatibility-groups-scroll-container">
+						<SelectTable
+							onKeyRequire={(row) => row.modelID}
+							onSelectionChange={handleOnAddableModelSelectionChange}
+							selection={selectedAddableIds}
+							columns={modelColumns} data={addableModels}
+						/>
+					</div>
+				</div>
+			</WizardWindow>
 		</div>
 	);
 }

@@ -5,7 +5,6 @@ import type { ColumnDescription } from '../../components/SelectTable/SelectTable
 import WizardWindow from '../../components/WizardWindow/WizardWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import TextArea from '../../components/TextArea/TextArea.tsx';
-import SearchBar from '../../components/SearchBar/SearchBar.tsx';
 import DeletePromptWindow from '../../components/DeletePromptWindow/DeletePromptWindow.tsx';
 
 import './Models.css';

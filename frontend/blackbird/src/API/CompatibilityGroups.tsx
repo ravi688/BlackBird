@@ -152,3 +152,28 @@ export async function getModelsForGroupFromServer(groupID: number) : Promise<Gro
 
     return modelDataArray;
 }
+
+export async function addModelToGroupToServer(groupID: number, modelID: number)
+{
+    const response = await fetch("/api/admin/compatibility-group-mappings/create", {
+        method: "POST",
+        headers: {
+            "Content-Type" : "application/json"
+        },
+        credentials: "include",
+        body: JSON.stringify({
+            group_id: groupID,
+            model_id: modelID
+        })
+    });
+
+    if (response.status == 401) {
+        throw new Error("Invalid credentails");
+    }
+
+    if (!response.ok) {
+        throw new Error((await response.json()).detail);
+    }
+
+    return;
+}

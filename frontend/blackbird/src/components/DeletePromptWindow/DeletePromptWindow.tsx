@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import ModalWindow from '../ModalWindow/ModalWindow.tsx';
 
@@ -19,6 +19,11 @@ export default function DeletePromptWindow({
 } : DeletePromptWindowProps) {
 	const [ disableDeleteButton, setDisableDeleteButton ] = useState<boolean>(false);
 	const [ error, setError ] = useState<string | null>(null);
+	useEffect(() => {
+		if(!open) {
+			setError(null);
+		}
+	}, [open])
 	const onDeleteClick = async () => {
 		try {
 			setDisableDeleteButton(true);
@@ -38,7 +43,6 @@ export default function DeletePromptWindow({
 			open={open}
 			onOutsideClick={() => {
 				onCancel();
-				setError(null);
 			}}
 		>
 			{ error && (<label style={{ color: "red" }}>{error}</label>)}

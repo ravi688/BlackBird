@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import ModalWindow from '../ModalWindow/ModalWindow.tsx';
 
@@ -7,6 +7,7 @@ import './WizardWindow.css';
 interface WizardWindowProps {
 	title: string;
 	submitLabel?: string;
+	submitDisabled?: boolean;
 	open: boolean;
 	onSubmit: () => void;
 	onCancel: () => void;
@@ -16,6 +17,7 @@ interface WizardWindowProps {
 export default function WizardWindow({
 	title,
 	submitLabel="Submit",
+	submitDisabled=false,
 	open,
 	onSubmit,
 	onCancel,
@@ -23,6 +25,11 @@ export default function WizardWindow({
 } : WizardWindowProps) {
 	const [ disableSubmitButton, setDisableSubmitButton ] = useState<boolean>(false);
 	const [ error, setError ] = useState<string | null>(null);
+	useEffect(() => {
+		if(!open) {
+			setError(null)
+		}
+	}, [open]);
 	const onSubmitClick = async () => {
 		try {
 			setDisableSubmitButton(true);
@@ -42,7 +49,6 @@ export default function WizardWindow({
 			open={open}
 			onOutsideClick={() => {
 				onCancel();
-				setError(null);
 			}}
 		>
 			{children}
@@ -50,7 +56,7 @@ export default function WizardWindow({
 			<button
 					className="wizard-submit-button midsized-button"
 					onClick={onSubmitClick}
-					disabled={disableSubmitButton}
+					disabled={disableSubmitButton || submitDisabled}
 				>
 					{submitLabel}
 				</button>
