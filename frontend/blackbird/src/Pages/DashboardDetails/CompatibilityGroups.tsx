@@ -16,6 +16,7 @@ import {
 import './CompatibilityGroups.css';
 
 import {
+	deleteModelsFromGroupToServer,
 	addModelToGroupToServer,
  	getModelsForGroupFromServer,
  	getGroupsFromServer,
@@ -53,7 +54,6 @@ export default function CompatibilityGroups() {
 	const [ selectedAddableIds, setSelectedAddableIds ] = useState<Set<number>>(new Set<number>());
 
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
-	const [ numModelsSelected, setNumModelsSelected] = useState<number>(0);
 	const [ isCreateGroup, setIsCreateGroup ] = useState<boolean>(false);
 	const [ isEditGroup, setIsEditGroup ] = useState<boolean>(false);
 	const [ isAddModel, setIsAddModel ] = useState<boolean>(false);
@@ -66,6 +66,7 @@ export default function CompatibilityGroups() {
 	const [ selectedModel, setSelectedModel ] = useState<GroupModelData | null>(null);
 	const [ newGroupData, setNewGroupData ] = useState<CompatibilityGroup>(defaultGroupData);
 	const [ isDeletePrompt, setIsDeletePrompt ] = useState<boolean>(false);
+	const [ isDeleteModel, setIsDeleteModel ] = useState<boolean>(false);
 
 	async function PopulateGroups() {
 		try {
@@ -124,12 +125,10 @@ export default function CompatibilityGroups() {
 		setSelectedIds(selectedRowIndices);
 		setNumRowsSelected(selectedRowIndices.size);
 		setSelectedModelIds(new Set<number>());
-		setNumModelsSelected(0);
 	};
 	const handleOnModelSelectionChange = (selectedRowIndices: Set<number>) =>
 	{
 		setSelectedModelIds(selectedRowIndices);
-		setNumModelsSelected(selectedRowIndices.size);
 	};
 
 	const handleOnAddableModelSelectionChange = (selectedRowIndices: Set<number>) =>
@@ -195,22 +194,41 @@ export default function CompatibilityGroups() {
 	}
 
 	const handleDelete = async () => {
-		const groupIDsForDelete = Array.from(selectedIds, id => (groups[id].groupID));
-		await deleteGroupsToServer(groupIDsForDelete);
-		console.log("closing the delete prompt");
-		// Success
-		setSelectedIds(new Set<number>());
-		setIsDeletePrompt(false);
-		// Re-populate the Models
-		PopulateGroups();
+		if(isDeleteModel) {
+			if(selectedGroup == null)
+				return;
+			const modelIDsForDelete = Array.from(selectedModelIds, id => (models[id].modelID));
+			await deleteModelsFromGroupToServer(selectedGroup.groupID, modelIDsForDelete);
+			console.log("Deleted Models");
+			setSelectedModelIds(new Set<number>());
+			setIsDeleteModel(false);
+			populateModelsForSelectedGroup();
+		} else {
+			const groupIDsForDelete = Array.from(selectedIds, id => (groups[id].groupID));
+			await deleteGroupsToServer(groupIDsForDelete);
+			console.log("Deleted groups");
+			// Success
+			setSelectedIds(new Set<number>());
+			setIsDeletePrompt(false);
+			// Re-populate the Models
+			PopulateGroups();
+		}
 	}
 
 	const handleCancel = async () => {
-		setIsDeletePrompt(false);
+		if(isDeleteModel) {
+			setIsDeleteModel(false);
+		} else {
+			setIsDeletePrompt(false);
+		}
 	}
 
 	const onDeleteClick = () => {
 		setIsDeletePrompt(true);
+	}
+
+	const onDeleteModelClick = () => {
+		setIsDeleteModel(true);
 	}
 
 	const getSelectedGroup = () => {
@@ -315,7 +333,13 @@ export default function CompatibilityGroups() {
 					<div className="group-models-buttons-input-container">
 						<div className="compatibility-groups-table-buttons-container">
 							<button className="compatibility-groups-search-button" onClick={onCreateModelClick}>Add</button>
-							<button className="compatibility-groups-search-button" disabled={numModelsSelected == 0}>Delete</button>
+							<button
+								className="compatibility-groups-search-button"
+								onClick={onDeleteModelClick}
+								disabled={selectedModelIds.size == 0}
+							>
+								Delete
+							</button>
 						</div>
 						<SearchBar
 							placeholder="Search by Model Name"
@@ -392,6 +416,8 @@ export default function CompatibilityGroups() {
 					</div>
 				</div>
 			</WizardWindow>
+
+			<DeletePromptWindow title="Are you sure?" open={isDeletePrompt || isDeleteModel} onDelete={handleDelete} onCancel={handleCancel}/>
 		</div>
 	);
 }
