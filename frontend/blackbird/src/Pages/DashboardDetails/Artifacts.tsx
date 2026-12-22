@@ -9,8 +9,7 @@ import FileInput from '../../components/FileInput/FileInput.tsx';
 import './Models.css';
 
 interface Artifact {
-	artifactSN: number;
-	artifactID: string;
+	artifactID: number;
 	artifactKey: string;
 	creationTime: string;
 }
@@ -22,8 +21,7 @@ interface NewArtifactData {
 
 async function getArtifactsFromServer(): Promise<Artifact[]> {
 	const artifacts: Artifact[] = Array.from({ length: 20 }, (_, index) => ({
-		artifactSN: index,
-    	artifactID: (index + 1).toString(),
+    	artifactID: (index + 1),
     	artifactKey: `artifact-${index + 1}`,
     	creationTime: new Date().toISOString()
 	}));
@@ -32,11 +30,22 @@ async function getArtifactsFromServer(): Promise<Artifact[]> {
 
 async function createArtifactToServer(file: File, artifactKey: string): Promise<Artifact> {
 	return {
-		artifactSN: 34234,
-		artifactID: "rfdfwlkjwerlwekulekwerwer",
+		artifactID: 34234,
 		artifactKey: artifactKey,
 		creationTime: new Date().toISOString()
 	}
+}
+
+interface ArtifactDownloadDetails {
+	downloadUrl: string;
+	filename: string;
+}
+
+async function getArtifactDownloadDetailsFromServer(_artifactID: number): Promise<ArtifactDownloadDetails> {
+	return {
+		downloadUrl: "https://mirror.clarkson.edu/linuxmint-images/stable/27/linuxmint-27-cinnamon-64bit.iso",
+		filename: "linuxmint-27-cinnamon-64bit.iso"
+	};
 }
 
 function validateInput(artifactData: NewArtifactData) : boolean {
@@ -62,7 +71,6 @@ export default function Artifacts() {
 		try {
 			const result = await getArtifactsFromServer();
 			const upstreamArtifacts : Artifact[]= result.map((d) => ({
-												artifactSN: d.artifactSN,
                                                 artifactID: d.artifactID,
                                                 artifactKey: d.artifactKey,
                                                 creationTime: d.creationTime
@@ -96,20 +104,46 @@ export default function Artifacts() {
 		PopulateArtifacts();
 	}
 
-	// const getSelectedArtifact = () => {
-	// 	if (selectedIds.size == 0) {
-	// 		return undefined;
-	// 	}
-	// 	const index = [...selectedIds][0];
-	// 	return artifacts[index];
-	// }
+	const getSelectedArtifact = () => {
+		if (selectedIds.size == 0) {
+			return undefined;
+		}
+		const index = [...selectedIds][0];
+		return artifacts[index];
+	}
 
 	const onCreateClick = () => {
 		setNewArtifactData(defaultNewArtifactData);
 		setIsCreateArtifact(true);
 	}
 
+	const handleDownload = async () => {
+		try {
+			const selectedArtifact = getSelectedArtifact();
+			if(!selectedArtifact)
+				return;
+
+			const data: ArtifactDownloadDetails = await getArtifactDownloadDetailsFromServer(selectedArtifact.artifactID);
+
+        	// 2. Create temporary anchor element
+			const anchor = document.createElement("a");
+			anchor.href = data.downloadUrl;
+			anchor.download = data.filename;
+
+			// 3. Trigger browser download
+			document.body.appendChild(anchor);
+			anchor.click();
+
+        	// 4. Cleanup
+        	document.body.removeChild(anchor);
+    	}
+    	catch (error) {
+        	console.error("Download failed:", error);
+    	}
+	};
+
 	const onDownloadClick = () => {
+		handleDownload();
 	}
 
 	const onSubmit = async () => {
@@ -121,7 +155,6 @@ export default function Artifacts() {
 	}
 
 	const columns: ColumnDescription<Artifact>[] = [
-				{ name: "Artifact SN", value: (row) => row.artifactSN },
                 { name: "Artifact ID", value: (row) => row.artifactID },
                 { name: "Artifact Key", value: (row) => row.artifactKey },
                 { name: "Creation Time", value: (row) => row.creationTime }
