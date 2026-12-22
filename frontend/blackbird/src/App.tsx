@@ -10,6 +10,7 @@ import DashboardPage from './Pages/DashboardPage.tsx';
 import Home from './Pages/DashboardDetails/Home.tsx';
 import Models from './Pages/DashboardDetails/Models.tsx';
 import CompatibilityGroups from './Pages/DashboardDetails/CompatibilityGroups.tsx';
+import Artifacts from './Pages/DashboardDetails/Artifacts.tsx';
 import DistributionPackages from './Pages/DashboardDetails/DistributionPackages.tsx';
 
 import './App.css';
@@ -108,6 +109,7 @@ function App() {
                         <Route path="home" element={<Home />}/>
                         <Route path="models" element={<Models />}/>
                         <Route path="compatibility-groups" element={<CompatibilityGroups />}/>
+                        <Route path="artifacts" element={<Artifacts />}/>
                         <Route path="distribution-packages" element={<DistributionPackages />}/>
                     </Route>
                 </Route>

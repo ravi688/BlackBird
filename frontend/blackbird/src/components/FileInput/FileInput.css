@@ -1,0 +1,65 @@
+
+.artifact-upload {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 600px;
+    padding: 24px;
+    background: var(--background-primary, #ffffff);
+    border: 1px solid var(--border-color, #e0e0e0);
+    border-radius: 12px;
+    box-sizing: border-box;
+}
+
+/* Drag and drop area */
+.drop-zone {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 180px;
+    padding: 24px;
+    border: 2px dashed #b8c0cc;
+    border-radius: 10px;
+    background: #fafbfc;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+}
+
+.drop-zone:hover {
+    border-color: #3978d6;
+    background: #f3f7ff;
+}
+
+.drop-zone.dragging {
+    border-color: #2563eb;
+    background: #eff6ff;
+    transform: scale(1.01);
+}
+
+.drop-zone p {
+    margin: 6px 0;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.drop-zone strong {
+    display: block;
+    color: #1e293b;
+    font-size: 15px;
+    word-break: break-word;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+    .artifact-upload {
+        padding: 16px;
+    }
+
+    .drop-zone {
+        min-height: 140px;
+        padding: 16px;
+    }
+}

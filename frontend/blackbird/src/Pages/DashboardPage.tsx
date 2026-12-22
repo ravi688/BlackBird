@@ -26,6 +26,10 @@ const dashboardItems: SidebarEntry[] = [
         path: "/dashboard/compatibility-groups"
     },
     {
+    	label: "Artifacts",
+    	path: "/dashboard/artifacts"
+    },
+    {
         label: "Distribution Packages",
         path: "/dashboard/distribution-packages"
     }
