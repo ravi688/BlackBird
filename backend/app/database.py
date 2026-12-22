@@ -279,6 +279,21 @@ def add_compatibility_group_mapping(group_id: str, model_id: int):
         session.commit()
         return
 
+def remove_compatibility_group_mappings(group_id: int, model_ids: list[int]) -> int:
+    with database_core.SessionLocal() as session:
+        # Check each hardware model id belongs to an existing mapping
+        for model_id in model_ids:
+            stmt = select(CompatibilityGroupMapping).where(CompatibilityGroupMapping.compatibility_group_id == group_id,
+                CompatibilityGroupMapping.model_id == model_id)
+            result = session.execute(stmt).scalar_one_or_none()
+            if result is None:
+                raise ValueError("Invalid mapping is requested to be deleted")
+        # Now delete all the requested mappings
+        stmt = delete(CompatibilityGroupMapping).where(CompatibilityGroupMapping.model_id.in_(model_ids))
+        result = session.execute(stmt)
+        session.commit()
+        return result.rowcount
+
 def add_distribution_package(
     object_id: str,
     group_id: str,

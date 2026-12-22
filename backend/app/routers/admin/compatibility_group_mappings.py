@@ -7,6 +7,7 @@ from fastapi import (
 )
 from app.schemas.compatibility_group_mappings import (
     CCGMRequest,
+    DCGMResponse
     )
 from app import auth
 
@@ -23,3 +24,11 @@ def create_compatibility_group_mapping(request: CCGMRequest):
     except ValueError as e:
         raise HTTPException(status_code=403, detail=f"{e}")
     return { "message" : "ok" }
+
+@router.post("/{group_id}/delete", response_model=DCGMResponse)
+def delete_compatibility_group_mappings(group_id: int, request: list[int]):
+    try:
+        num_rows_affected: int = database.remove_compatibility_group_mappings(group_id, request)
+    except ValueError as e:
+        raise HTTPException(status_code=403, detail=f"{e}")
+    return DCGMResponse(rows_affected=num_rows_affected)

@@ -6,3 +6,6 @@ class CCGMRequest(BaseModel):
     group_id: int
     # Valid hardware model id, it should exist in the Hardware Models Table
     model_id: int
+
+class DCGMResponse(BaseModel):
+    rows_affected: int
