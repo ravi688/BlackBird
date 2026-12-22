@@ -55,7 +55,6 @@ export default function CompatibilityGroups() {
 	};
 	const [ selectedGroup, setSelectedGroup ] = useState<CompatibilityGroup | null>(null);
 	const [ newGroupData, setNewGroupData ] = useState<CompatibilityGroup>(defaultGroupData);
-	const [ error, setError ] = useState<string | null>(null);
 	const [ isDeletePrompt, setIsDeletePrompt ] = useState<boolean>(false);
 
 	async function PopulateGroups() {
