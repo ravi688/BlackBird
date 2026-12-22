@@ -6,6 +6,7 @@ import WizardWindow from '../../components/WizardWindow/WizardWindow.tsx';
 import DeletePromptWindow from '../../components/DeletePromptWindow/DeletePromptWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import TextArea from '../../components/TextArea/TextArea.tsx';
+import SearchBar from '../../components/SearchBar/SearchBar.tsx';
 import { 
 	HorizontalPaneContainer,
 	HorizontalLeftPane,
@@ -42,8 +43,6 @@ export default function CompatibilityGroups() {
 	const [ models, setModels ] = useState<GroupModelData[]>([]);
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
 	const [ selectedModelIds, setSelectedModelIds ] = useState<Set<number>>(new Set<number>());
-	const [ searchGroupName, setSearchGroupName ] = useState<string>("");
-	const [ searchModelName, setSearchModelName ] = useState<string>("");
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
 	const [ numModelsSelected, setNumModelsSelected] = useState<number>(0);
 	const [ isCreateGroup, setIsCreateGroup ] = useState<boolean>(false);
@@ -231,15 +230,11 @@ export default function CompatibilityGroups() {
 								Edit
 							</button>
 						</div>
-						<div className="compatibility-groups-search-bar-container">
-							<input className="compatibility-groups-search-input"
-								type="text"
-								value={searchGroupName}
-								onChange={(e) => setSearchGroupName(e.target.value)}
-								placeholder="Search by Group Name"
-							/>
-							<button className="compatibility-groups-search-button">Search</button>
-						</div>
+						<SearchBar
+							placeholder="Search by Group Name"
+							submitLabel="Search"
+							onSubmit={(groupName: string) => { console.log("Group Name to search: ", groupName); }}
+						/>
 					</div>
 					<div className="compatibility-groups-table-container">
 						<div className="compatibility-groups-scroll-container">
@@ -264,15 +259,11 @@ export default function CompatibilityGroups() {
 							<button className="compatibility-groups-search-button">Add</button>
 							<button className="compatibility-groups-search-button" disabled={numModelsSelected == 0}>Delete</button>
 						</div>
-						<div className="compatibility-groups-search-bar-container">
-							<input className="compatibility-groups-search-input"
-								type="text"
-								value={searchModelName}
-								onChange={(e) => setSearchModelName(e.target.value)}
-								placeholder="Search by Model Name"
-							/>
-							<button className="compatibility-groups-search-button">Search</button>
-						</div>
+						<SearchBar
+							placeholder="Search by Model Name"
+							submitLabel="Search"
+							onSubmit={(modelName: string) => { console.log("Model Name to search: ", modelName); }}
+						/>
 					</div>
 					<div className="group-models-table-container">
 						<div className="compatibility-groups-scroll-container">
