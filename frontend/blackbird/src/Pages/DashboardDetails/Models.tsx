@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
-import ModalWindow from '../../components/ModalWindow/ModalWindow.tsx';
+import WizardWindow from '../../components/WizardWindow/WizardWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import TextArea from '../../components/TextArea/TextArea.tsx';
+import DeletePromptWindow from '../../components/DeletePromptWindow/DeletePromptWindow.tsx';
 
 import './Models.css';
 
@@ -43,9 +44,6 @@ export default function Models() {
 		description: ""
 	};
 	const [ newModelData, setNewModelData ] = useState<TableRow>(defaultUserData);
-	const [ error, setError ] = useState<string | null>(null);
-	const [ disableAddButton, setDisableAddButton ] = useState<boolean>(false);
-	const [ disableDeleteButton, setDisableDeleteButton ] = useState<boolean>(false);
 	const [ isDeletePrompt, setIsDeletePrompt ] = useState<boolean>(false);
 
 	async function PopulateModels() {
@@ -73,47 +71,24 @@ export default function Models() {
 	const handleAdd = async () => {
 		const isValid: boolean = validateInput(newModelData);
 		if (!isValid) {
-			setError("Input data is invalid");
-			return;
+			throw new Error("Input data is invalid");
 		}
-		setDisableAddButton(true);
-		try {
-			await createModelToServer({
-				modelName: newModelData.modelName,
-				description: newModelData.description
-			});
-		} catch(err) {
-			if(err instanceof Error)
-				setError(err.message);
-			else
-				setError("Something went wrong");
-			setDisableAddButton(false);
-			return;
-		}
+		await createModelToServer({
+			modelName: newModelData.modelName,
+			description: newModelData.description
+		});
 		// Success
-		setDisableAddButton(false);
 		setIsAddModel(false);
 		// Re-populate the Models
 		PopulateModels();
 	}
 
 	const handleDelete = async () => {
-		try {
-			const modelIDsForDelete = Array.from(selectedIds, id => (models[id].modelID));
-			setDisableDeleteButton(true);
-			await deleteModelsToServer(modelIDsForDelete);
-		} catch(err) {
-			if(err instanceof Error)
-				setError(err.message)
-			else
-				setError("Something went wrong")
-			setDisableDeleteButton(false);
-			return;
-		}
+		const modelIDsForDelete = Array.from(selectedIds, id => (models[id].modelID));
+		await deleteModelsToServer(modelIDsForDelete);
 		console.log("closing the delete prompt");
 		// Success
 		setSelectedIds(new Set<number>());
-		setDisableDeleteButton(false);
 		setIsDeletePrompt(false);
 		// Re-populate the Models
 		PopulateModels();
@@ -122,41 +97,21 @@ export default function Models() {
 	const handleEdit = async () => {
 		const isValid: boolean = validateInput(newModelData);
 		if (!isValid) {
-			setError("Input data is invalid");
-			return;
+			throw new Error("Input data is invalid");
 		}
-		try {
-			setDisableDeleteButton(true);
-			await editModelToServer(newModelData.modelID,
-				{
-					modelName: newModelData.modelName,
-					description: newModelData.description
-				});
-			// Assertion:
-			// The returned result contains the updated model data and it should be match with what was supplied
-		} catch(err) {
-			if(err instanceof Error)
-			{
-				console.error(err.message)
-				setError(err.message)
-			}
-			else
-			{
-				console.error(err);
-				setError("Something went wrong")
-			}
-			setDisableDeleteButton(false);
-			return;
-		}
+		await editModelToServer(newModelData.modelID, {
+			modelName: newModelData.modelName,
+			description: newModelData.description
+		});
+		// Assertion:
+		// The returned result contains the updated model data and it should be match with what was supplied
 		// Success
-		setDisableDeleteButton(false);
 		setIsEditModel(false);
 		// Re-populate the Models
 		PopulateModels();
 	}
 
 	const onDeleteClick = () => {
-		setError(null);
 		setIsDeletePrompt(true);
 	}
 
@@ -169,7 +124,6 @@ export default function Models() {
 	}
 
 	const onEditClick = () => {
-		setError(null);
 		const model = getSelectedModel();
 		if(model != undefined) {
 			setNewModelData(model);
@@ -182,10 +136,26 @@ export default function Models() {
 	}
 
 	const onCreateClick = () => {
-		// Set error to null as previous attempts might have resulted in non-null values for 'error'
-		setError(null);
 		setNewModelData(defaultUserData);
 		setIsAddModel(true);
+	}
+
+	const onSubmit = async () => {
+		if(isAddModel) {
+			await handleAdd()
+		}
+		else {
+			await handleEdit();
+		}
+	}
+
+	const onCancel = async () => {
+		if(isAddModel) {
+			await setIsAddModel(false)
+		}
+		else {
+			await setIsEditModel(false);
+		}
 	}
 
 	const columns: ColumnDescription<TableRow>[] = [
@@ -226,10 +196,12 @@ export default function Models() {
 				</div>
 			</div>
 
-			<ModalWindow
+			<WizardWindow
 				title={ isAddModel ? "Model Details" : "Edit" }
-				open={isAddModel || isEditModel }
-				onOutsideClick={() => { isAddModel ? setIsAddModel(false) : setIsEditModel(false); }}
+				submitLabel={ isAddModel ? "Add" : "Apply" }
+				open={ isAddModel || isEditModel }
+				onSubmit={onSubmit}
+				onCancel={onCancel}
 			>
 				<InputField
 					label="Model Name"
@@ -244,42 +216,10 @@ export default function Models() {
 					onChange={ (e) => { setNewModelData({...newModelData, description: e.target.value }) }}
 					value={newModelData.description}
 				/>
-				{ error && (<label style={{ color: "red" }}>{error}</label>)}
-				<button
-					className="models-search-button midsized-button"
-					onClick={() => { isAddModel ? handleAdd() : handleEdit(); }}
-					// TODO: disableAddButton and disableDeleteButton can be merged together
-					// As 'delete', 'add', and 'edit/apply' are exclusive to one another in this case.
-					disabled={ isAddModel ? disableAddButton : disableDeleteButton}
-				>
-					{ isAddModel ? "Add" : "Apply" }
-				</button>
-			</ModalWindow>
+			</WizardWindow>
 
-			<ModalWindow
-				title="Are you sure?"
-				open={isDeletePrompt}
-				onOutsideClick={() => { setIsDeletePrompt(false); }}
-			>
-
-				{ error && (<label style={{ color: "red" }}>{error}</label>)}
-				<div className="delete-cancel-container">
-					<button
-						className="cancel-delete-button midsized-button"
-						onClick={() => { handleDelete(); }}
-						disabled={disableDeleteButton}
-					>
-					Yes
-					</button>
-					<button
-						className="models-search-button midsized-button"
-						onClick={() => { handleCancel(); }}
-						disabled={disableDeleteButton}
-					>
-					Cancel
-					</button>
-				</div>
-			</ModalWindow>
+			<DeletePromptWindow title="Are you sure?" open={isDeletePrompt} onDelete={handleDelete} onCancel={handleCancel}/>
+			
 		</div>
 	);
 }

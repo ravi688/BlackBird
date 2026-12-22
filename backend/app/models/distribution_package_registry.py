@@ -25,9 +25,9 @@ class DistributionPackageRegistry(database_core.Base):
     )
 
     # Compatibility Group ID
-    compatiblity_group_id: Mapped[str] = mapped_column(
-        String(255),
-        ForeignKey("compatibility_groups.group_id"),
+    compatiblity_group_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("compatibility_groups.id"),
         nullable=False,
         index=True
     )

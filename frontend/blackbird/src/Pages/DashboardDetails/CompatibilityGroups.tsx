@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
-import ModalWindow from '../../components/ModalWindow/ModalWindow.tsx';
+import WizardWindow from '../../components/WizardWindow/WizardWindow.tsx';
+import DeletePromptWindow from '../../components/DeletePromptWindow/DeletePromptWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import TextArea from '../../components/TextArea/TextArea.tsx';
+import SearchBar from '../../components/SearchBar/SearchBar.tsx';
 import { 
 	HorizontalPaneContainer,
 	HorizontalLeftPane,
@@ -13,61 +15,66 @@ import {
 
 import './CompatibilityGroups.css';
 
-interface Model {
-	modelID: number;
-	modelName: string;
-}
+import {
+	deleteModelsFromGroupToServer,
+	addModelToGroupToServer,
+ 	getModelsForGroupFromServer,
+ 	getGroupsFromServer,
+ 	createGroupToServer,
+ 	deleteGroupsToServer,
+ 	editGroupToServer,
+} from '../../API/CompatibilityGroups.tsx';
 
-interface TableRow {
-	groupID: number;
-	groupName: string;
-	description: string;
-	models: Array<Model>;
-}
+import {
+	getModelsFromServer
+} from '../../API/Models.tsx';
 
-function getModelsFromServerForGroupID(groupID: number) : Array<Model> {
-	return Array.from({ length: 5 + groupID * 5 }, (_, index) => ({
-		modelID: index * 2 + groupID,
-		modelName: `HB-IPKVM-HK-${String(index + 1).padStart(3, "0")}-R1`
-	}));
-}
+import type {
+	CompatibilityGroup,
+	GroupModelData,
+} from '../../API/CompatibilityGroups.tsx';
 
-async function getGroupsFromServer(): Promise<TableRow[]> {
-    return Array.from({ length: 40 }, (_, index) => ({
-        groupID: index,
-        groupName: `HB-IPKVM-R1`,
-        description: "KVM over IP device with hardware revision R1",
-        models: getModelsFromServerForGroupID(index)
-    }));
+
+function validateInput(groupData: CompatibilityGroup) : boolean {
+	// The modelName isn't allowed to contain a whitespace character
+	const containsWhitespace = /\s/.test(groupData.groupName);
+	const isGroupNameEmpty = groupData.groupName == "";
+	const isDescriptionEmpty = groupData.description == "";
+	return !containsWhitespace && !isGroupNameEmpty && !isDescriptionEmpty;
 }
 
 export default function CompatibilityGroups() {
 
-	const [ groups, setGroups ] = useState<TableRow[]>([]);
+	const [ groups, setGroups ] = useState<CompatibilityGroup[]>([]);
+	const [ models, setModels ] = useState<GroupModelData[]>([]);
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
 	const [ selectedModelIds, setSelectedModelIds ] = useState<Set<number>>(new Set<number>());
-	const [ searchGroupName, setSearchGroupName ] = useState<string>("");
-	const [ searchModelName, setSearchModelName ] = useState<string>("");
+	
+	const [ addableModels, setAddableModels ] = useState<GroupModelData[]>([]);
+	const [ selectedAddableIds, setSelectedAddableIds ] = useState<Set<number>>(new Set<number>());
+
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
-	const [ numModelsSelected, setNumModelsSelected] = useState<number>(0);
 	const [ isCreateGroup, setIsCreateGroup ] = useState<boolean>(false);
-	const defaultGroupData : TableRow = {
+	const [ isEditGroup, setIsEditGroup ] = useState<boolean>(false);
+	const [ isAddModel, setIsAddModel ] = useState<boolean>(false);
+	const defaultGroupData : CompatibilityGroup = {
 		groupID: -1,
 		groupName: "",
 		description: "",
-		models : []
 	};
-	const [ selectedGroup, setSelectedGroup ] = useState<TableRow | null>(null);
-	const [ newGroupData, setNewGroupData ] = useState<TableRow>(defaultGroupData);
+	const [ selectedGroup, setSelectedGroup ] = useState<CompatibilityGroup | null>(null);
+	const [ selectedModel, setSelectedModel ] = useState<GroupModelData | null>(null);
+	const [ newGroupData, setNewGroupData ] = useState<CompatibilityGroup>(defaultGroupData);
+	const [ isDeletePrompt, setIsDeletePrompt ] = useState<boolean>(false);
+	const [ isDeleteModel, setIsDeleteModel ] = useState<boolean>(false);
 
 	async function PopulateGroups() {
 		try {
 			const result = await getGroupsFromServer();
-			const upstreamGroups : TableRow[]= result.map((d) => ({
+			const upstreamGroups : CompatibilityGroup[]= result.map((d) => ({
                                                 groupID: d.groupID,
                                                 groupName: d.groupName,
                                                 description: d.description,
-                                                models: d.models
                                             }));
                                         setGroups(upstreamGroups);
 		} catch(err) {
@@ -78,11 +85,39 @@ export default function CompatibilityGroups() {
 		PopulateGroups();
 	}, []);
 
+	const populateModelsForSelectedGroup = async () => {
+		try {
+			if(selectedGroup != null) {
+				console.log(`Fetching Models for group ID: ${selectedGroup.groupID}`);
+				const result = await getModelsForGroupFromServer(selectedGroup.groupID);
+				const fetchedModels = result.map((m: any) => ({
+					modelID: m.modelID,
+					modelName: m.modelName
+				}));
+				setModels(fetchedModels);
+			} else {
+				setModels([]);
+			}
+		} catch(err) {
+			if(err instanceof Error) {
+				console.error(err.message)
+			}
+			else {
+				console.error(err);
+			}
+		}
+	}
+
+	useEffect(() => {
+		populateModelsForSelectedGroup();
+	}, [selectedGroup]);
+
 	const handleOnSelectionChange = (selectedRowIndices: Set<number>) => 
 	{
 		if(selectedRowIndices.size == 1) {
 			const selectedRowIndex: number = [...selectedRowIndices][0];
-			setSelectedGroup(groups[selectedRowIndex]);
+			const group = groups[selectedRowIndex];
+			setSelectedGroup(group);
 		}
 		else {
 			setSelectedGroup(null);
@@ -90,22 +125,126 @@ export default function CompatibilityGroups() {
 		setSelectedIds(selectedRowIndices);
 		setNumRowsSelected(selectedRowIndices.size);
 		setSelectedModelIds(new Set<number>());
-		setNumModelsSelected(0);
 	};
 	const handleOnModelSelectionChange = (selectedRowIndices: Set<number>) =>
 	{
 		setSelectedModelIds(selectedRowIndices);
-		setNumModelsSelected(selectedRowIndices.size);
 	};
 
+	const handleOnAddableModelSelectionChange = (selectedRowIndices: Set<number>) =>
+	{
+		if(selectedRowIndices.size == 1) {
+			const selectedRowIndex: number = [...selectedRowIndices][0];
+			const model = addableModels[selectedRowIndex];
+			setSelectedModel(model);
+		}
+		else {
+			setSelectedModel(null);
+		}
+		setSelectedAddableIds(selectedRowIndices);
+	};
+
+
 	const closeCreateGroupWizard = () => {
-		setNewGroupData(defaultGroupData);
-		setIsCreateGroup(false);
+		if(isCreateGroup) {
+			setIsCreateGroup(false);
+		}
+		else {
+			setIsEditGroup(false);
+		}
 	}
 
-	const handleCreate = () => {
-		// TODO: do some input validation to prompt to user to make corrections.
+	const handleGroupCreate = async () => {
+		const isValid: boolean = validateInput(newGroupData);
+		if (!isValid) {
+			throw new Error("Input data is invalid");
+		}
+		const result = await createGroupToServer({
+			groupName: newGroupData.groupName,
+			description: newGroupData.description
+		});
+		console.log(`created group \"${newGroupData.groupName}\" and id = ${result}`);
+		// Success
+		// Re-populate the Models
 		closeCreateGroupWizard();
+		PopulateGroups();
+	}
+
+	const handleGroupEdit = async () => {
+		const isValid: boolean = validateInput(newGroupData);
+		if (!isValid) {
+			throw new Error("Input data is invalid");
+		}
+		const result = await editGroupToServer(newGroupData.groupID, {
+			groupName: newGroupData.groupName,
+			description: newGroupData.description
+		});
+		console.log(`edited group \"${result.groupName}\"`);
+		// Success
+		// Re-populate the Models
+		closeCreateGroupWizard();
+		PopulateGroups();
+	}
+
+	const handleSubmit = async () => {
+		if(isCreateGroup)
+			await handleGroupCreate();
+		else
+			await handleGroupEdit();
+	}
+
+	const handleDelete = async () => {
+		if(isDeleteModel) {
+			if(selectedGroup == null)
+				return;
+			const modelIDsForDelete = Array.from(selectedModelIds, id => (models[id].modelID));
+			await deleteModelsFromGroupToServer(selectedGroup.groupID, modelIDsForDelete);
+			console.log("Deleted Models");
+			setSelectedModelIds(new Set<number>());
+			setIsDeleteModel(false);
+			populateModelsForSelectedGroup();
+		} else {
+			const groupIDsForDelete = Array.from(selectedIds, id => (groups[id].groupID));
+			await deleteGroupsToServer(groupIDsForDelete);
+			console.log("Deleted groups");
+			// Success
+			setSelectedIds(new Set<number>());
+			setIsDeletePrompt(false);
+			// Re-populate the Models
+			PopulateGroups();
+		}
+	}
+
+	const handleCancel = async () => {
+		if(isDeleteModel) {
+			setIsDeleteModel(false);
+		} else {
+			setIsDeletePrompt(false);
+		}
+	}
+
+	const onDeleteClick = () => {
+		setIsDeletePrompt(true);
+	}
+
+	const onDeleteModelClick = () => {
+		setIsDeleteModel(true);
+	}
+
+	const getSelectedGroup = () => {
+		if (selectedIds.size == 0) {
+			return undefined;
+		}
+		const index = [...selectedIds][0];
+		return groups[index];
+	}
+
+	const onEditClick = () => {
+		const group = getSelectedGroup();
+		if(group != undefined) {
+			setNewGroupData(group);
+		}
+		setIsEditGroup(true);
 	}
 
 	const onCreateClick = () => {
@@ -113,12 +252,36 @@ export default function CompatibilityGroups() {
 		setIsCreateGroup(true);
 	}
 
-	const columns: ColumnDescription<TableRow>[] = [
-                { name: "Group ID", value: (row) => row.groupID < 0 ? "NEW" : row.groupID },
+	const onCreateModelClick = async () => {
+		const result = await getModelsFromServer();
+		const fetchedModels: GroupModelData[] = result.map((d) => ({
+			modelID: d.modelID,
+			modelName: d.modelName
+		}));
+		setAddableModels(fetchedModels);
+		setIsAddModel(true);
+	}
+
+	const closeAddModelWizard = () => {
+		setIsAddModel(false);
+		setSelectedAddableIds(new Set<number>());
+		setAddableModels([]);
+		populateModelsForSelectedGroup();
+	}
+
+	const handleAddModel = async () => {
+		if(selectedGroup == null || selectedModel == null)
+			return;
+		await addModelToGroupToServer(selectedGroup.groupID, selectedModel.modelID);
+		closeAddModelWizard();
+	}
+
+	const columns: ColumnDescription<CompatibilityGroup>[] = [
+                { name: "Group ID", value: (row) => row.groupID },
                 { name: "Group Name", value: (row) => row.groupName },
             ];
-	const modelColumns: ColumnDescription<Model>[] = [
-                { name: "Model ID", value: (row) => row.modelID < 0 ? "NEW" : row.modelID },
+	const modelColumns: ColumnDescription<GroupModelData>[] = [
+                { name: "Model ID", value: (row) => row.modelID },
                 { name: "Model Name", value: (row) => row.modelName },
             ];
 	return (
@@ -128,18 +291,26 @@ export default function CompatibilityGroups() {
 					<div className="compatibility-groups-buttons-input-container">
 						<div className="compatibility-groups-table-buttons-container">
 							<button className="compatibility-groups-search-button" onClick={() => { onCreateClick(); }} >Create</button>
-							<button className="compatibility-groups-search-button" disabled={numRowsSelected == 0}>Delete</button>
-							<button className="compatibility-groups-search-button" disabled={numRowsSelected != 1}>Edit</button>
+							<button
+								className="compatibility-groups-search-button"
+								onClick={onDeleteClick}
+								disabled={numRowsSelected == 0}
+							>
+								Delete
+							</button>
+							<button
+								className="compatibility-groups-search-button"
+								onClick={onEditClick}
+								disabled={numRowsSelected != 1}
+							>
+								Edit
+							</button>
 						</div>
-						<div className="compatibility-groups-search-bar-container">
-							<input className="compatibility-groups-search-input"
-								type="text"
-								value={searchGroupName}
-								onChange={(e) => setSearchGroupName(e.target.value)}
-								placeholder="Search by Group Name"
-							/>
-							<button className="compatibility-groups-search-button">Search</button>
-						</div>
+						<SearchBar
+							placeholder="Search by Group Name"
+							submitLabel="Search"
+							onSubmit={(groupName: string) => { console.log("Group Name to search: ", groupName); }}
+						/>
 					</div>
 					<div className="compatibility-groups-table-container">
 						<div className="compatibility-groups-scroll-container">
@@ -161,18 +332,20 @@ export default function CompatibilityGroups() {
 					</div>
 					<div className="group-models-buttons-input-container">
 						<div className="compatibility-groups-table-buttons-container">
-							<button className="compatibility-groups-search-button">Add</button>
-							<button className="compatibility-groups-search-button" disabled={numModelsSelected == 0}>Delete</button>
+							<button className="compatibility-groups-search-button" onClick={onCreateModelClick}>Add</button>
+							<button
+								className="compatibility-groups-search-button"
+								onClick={onDeleteModelClick}
+								disabled={selectedModelIds.size == 0}
+							>
+								Delete
+							</button>
 						</div>
-						<div className="compatibility-groups-search-bar-container">
-							<input className="compatibility-groups-search-input"
-								type="text"
-								value={searchModelName}
-								onChange={(e) => setSearchModelName(e.target.value)}
-								placeholder="Search by Model Name"
-							/>
-							<button className="compatibility-groups-search-button">Search</button>
-						</div>
+						<SearchBar
+							placeholder="Search by Model Name"
+							submitLabel="Search"
+							onSubmit={(modelName: string) => { console.log("Model Name to search: ", modelName); }}
+						/>
 					</div>
 					<div className="group-models-table-container">
 						<div className="compatibility-groups-scroll-container">
@@ -180,7 +353,7 @@ export default function CompatibilityGroups() {
 								onKeyRequire={(row) => row.modelID}
 								onSelectionChange={handleOnModelSelectionChange}
 								selection={selectedModelIds}
-								columns={modelColumns} data={selectedGroup.models}
+								columns={modelColumns} data={models}
 							/>
 						</div>
 					</div>
@@ -195,31 +368,56 @@ export default function CompatibilityGroups() {
 				</HorizontalRightPane>
 			</HorizontalPaneContainer>
 
-			<ModalWindow
-				open={isCreateGroup}
-				onOutsideClick={() => { closeCreateGroupWizard(); }}
-				title="Group Details"
+			<WizardWindow
+				title={isCreateGroup ? "Group Details" : "Edit Group Details"}
+				submitLabel={isCreateGroup ? "Add" : "Apply"}
+				open={isCreateGroup || isEditGroup}
+				onSubmit={handleSubmit}
+				onCancel={closeCreateGroupWizard}
 			>
-					<InputField
-						label="Group Name"
-						type="text"
-						placeholder="HB-IPKVM-R1"
-						onChange={ (e) => { setNewGroupData({...newGroupData, groupName: e.target.value }) }}
-						value={newGroupData.groupName}
-					/>
-					<TextArea
-						label="Description"
-						placeholder="Multiport KVM over IP devices with hardware revision R1"
-						onChange={ (e) => { setNewGroupData({...newGroupData, description: e.target.value }) }}
-						value={newGroupData.description}
-					/>
-					<button
-						className="compatibility-groups-search-button midsized-button"
-						onClick={() => { handleCreate(); }}
-					>
-						Add
-					</button>
-			</ModalWindow>
+				<InputField
+					label="Group Name"
+					type="text"
+					placeholder="HB-IPKVM-R1"
+					onChange={ (e) => { setNewGroupData({...newGroupData, groupName: e.target.value }) }}
+					value={newGroupData.groupName}
+				/>
+				<TextArea
+					label="Description"
+					placeholder="Multiport KVM over IP devices with hardware revision R1"
+					onChange={ (e) => { setNewGroupData({...newGroupData, description: e.target.value }) }}
+					value={newGroupData.description}
+				/>
+			</WizardWindow>
+
+			<DeletePromptWindow title="Are you sure?" open={isDeletePrompt} onDelete={handleDelete} onCancel={handleCancel}/>
+
+			<WizardWindow
+				title="Select a Model to Add"
+				submitLabel="Add"
+				submitDisabled={selectedAddableIds.size != 1}
+				open={isAddModel}
+				onSubmit={handleAddModel}
+				onCancel={closeAddModelWizard}
+			>
+				<SearchBar
+					placeholder="Search by Model Name"
+					submitLabel="Search"
+					onSubmit={(modelName: string) => { console.log("Model Name to search: ", modelName); }}
+				/>
+				<div className="group-models-table-container">
+					<div className="compatibility-groups-scroll-container">
+						<SelectTable
+							onKeyRequire={(row) => row.modelID}
+							onSelectionChange={handleOnAddableModelSelectionChange}
+							selection={selectedAddableIds}
+							columns={modelColumns} data={addableModels}
+						/>
+					</div>
+				</div>
+			</WizardWindow>
+
+			<DeletePromptWindow title="Are you sure?" open={isDeletePrompt || isDeleteModel} onDelete={handleDelete} onCancel={handleCancel}/>
 		</div>
 	);
 }

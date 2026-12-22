@@ -5,7 +5,7 @@ from fastapi import (
     HTTPException,
     Depends
 )
-from app.schemas.admin import (
+from app.schemas.distribution_packages import (
     CDPRequest,
     CDPResponse
     )
@@ -17,7 +17,7 @@ router = APIRouter(
     dependencies=[Depends(auth.authenticate_admin)]
     )
 
-@router.post("/distribution-packages")
+@router.post("/create")
 def create_distribution_package(request: CDPRequest, response_model=CDPResponse):
     if not database.check_file_upload_finished(request.object_id):
         raise HTTPException(status_code=403, detail="Object is still being uploaded. Wait.")

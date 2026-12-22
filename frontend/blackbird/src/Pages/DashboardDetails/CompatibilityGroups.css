@@ -57,6 +57,7 @@
 
 .group-models-table-container {
 	min-height: 100px;
+	width: 100%;
 	height: calc(100vh - 420px);
 }
 
