@@ -3,16 +3,19 @@ import React, { useRef, useState } from 'react';
 import './FileInput.css';
 
 
+interface FileInputProps {
+    onChange: (file: File | undefined) => void;
+}
+
 export default function FileInput({ onChange }: FileInputProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const [file, setFile] = useState<File | null>(null);
+    const [file, setFile] = useState<File | undefined>(undefined);
     const [isDragging, setIsDragging] = useState(false);
-    const [isUploading, setIsUploading] = useState(false);
 
     const selectFile = (selectedFile?: File) => {
-        if (!selectedFile) return;
         setFile(selectedFile);
+        onChange(selectedFile);
     };
 
    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {

@@ -15,7 +15,7 @@ interface Artifact {
 }
 
 interface NewArtifactData {
-	file: File;
+	file: File | undefined;
 	artifactKey: string;
 }
 
@@ -28,7 +28,7 @@ async function getArtifactsFromServer(): Promise<Artifact[]> {
 	return artifacts;
 }
 
-async function createArtifactToServer(file: File, artifactKey: string): Promise<Artifact> {
+async function createArtifactToServer(_file: File, artifactKey: string): Promise<Artifact> {
 	return {
 		artifactID: 34234,
 		artifactKey: artifactKey,
@@ -52,7 +52,7 @@ function validateInput(artifactData: NewArtifactData) : boolean {
 	// The artifactKey isn't allowed to contain a whitespace character
 	const containsWhitespace = /\s/.test(artifactData.artifactKey);
 	const isArtifactNameEmpty = artifactData.artifactKey == "";
-	return !containsWhitespace && !isArtifactNameEmpty;
+	return !containsWhitespace && !isArtifactNameEmpty && artifactData.file != undefined;
 }
 
 export default function Artifacts() {
@@ -61,8 +61,8 @@ export default function Artifacts() {
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
 	const [ searchArtifactKey, setSearchArtifactKey ] = useState<string>("");
 	const [ isCreateArtifact, setIsCreateArtifact ] = useState<boolean>(false);
-	const defaultNewArtifactData : Artifact = {
-		file: null,
+	const defaultNewArtifactData : NewArtifactData = {
+		file: undefined,
 		artifactKey: ""
 	};
 	const [ newArtifactData, setNewArtifactData ] = useState<NewArtifactData>(defaultNewArtifactData);
@@ -94,10 +94,7 @@ export default function Artifacts() {
 		if (!isValid) {
 			throw new Error("Input data is invalid");
 		}
-		await createArtifactToServer({
-			file: newArtifactData.file,
-			artifactKey: newArtifactData.artifactKey
-		});
+		await createArtifactToServer(newArtifactData.file!, newArtifactData.artifactKey);
 		// Success
 		setIsCreateArtifact(false);
 		// Re-populate the Models
@@ -181,7 +178,7 @@ export default function Artifacts() {
 				<div className="models-table-container">
 					<div className="models-scroll-container">
 						<SelectTable
-							onKeyRequire={(row) => row.artifactSN}
+							onKeyRequire={(row) => row.artifactID}
 							onSelectionChange={handleOnSelectionChange}
 							selection={selectedIds}
 							columns={columns} data={artifacts}
@@ -197,7 +194,7 @@ export default function Artifacts() {
 				onSubmit={onSubmit}
 				onCancel={onCancel}
 			>
-				<FileInput onChange={ (file: File) => { setNewArtifactData({...newArtifactData, file: file }); }}/>
+				<FileInput onChange={ (file) => { setNewArtifactData({...newArtifactData, file: file }); }}/>
 				<InputField
 					label="Artifact Key"
 					type="text"
