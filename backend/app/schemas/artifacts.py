@@ -5,6 +5,8 @@ class ArtifactCreateRequest(BaseModel):
     artifact_key: str
     # Content type of the file (binary?)
     content_type: str
+    # Name of the file, this need not to be unique
+    file_name: str
     # Size of the file in number of bytes
     size: int
 
@@ -26,6 +28,10 @@ class ArtifactData(BaseModel):
     artifact_id: int
     # Unique string
     artifact_key: str
+    # file name
+    file_name: str
+    # size of the file (in bytes)
+    size: int
     # Creation time of the artifact (after upload has been finished)
     creation_time: str
 

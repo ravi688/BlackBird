@@ -57,6 +57,8 @@ export default function Artifacts() {
 			const upstreamArtifacts : Artifact[]= result.map((d) => ({
                                                 artifactID: d.artifactID,
                                                 artifactKey: d.artifactKey,
+                                                fileName: d.fileName,
+                                                fileSize: d.fileSize,
                                                 creationTime: d.creationTime
                                             }));
 			setArtifacts(upstreamArtifacts);
@@ -142,6 +144,8 @@ export default function Artifacts() {
 	const columns: ColumnDescription<Artifact>[] = [
                 { name: "Artifact ID", value: (row) => row.artifactID },
                 { name: "Artifact Key", value: (row) => row.artifactKey },
+                { name: "File Name", value: (row) => row.fileName },
+                { name: "Size (in bytes)", value: (row) => row.fileSize },
                 { name: "Creation Time", value: (row) => row.creationTime }
             ];
 	return (

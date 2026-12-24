@@ -2,6 +2,8 @@
 export interface Artifact {
     artifactID: number;
     artifactKey: string;
+    fileName: string,
+    fileSize: number,
     creationTime: string;
 }
 
@@ -26,6 +28,7 @@ export async function getUploadDetailsFromServer(newArtifactData: NewArtifactDat
         body: JSON.stringify({
             artifact_key : newArtifactData.artifactKey,
             content_type: "application/octet-stream",
+            file_name: newArtifactData.file.name,
             size: newArtifactData.file.size
         })
     });
@@ -182,6 +185,8 @@ export async function getArtifactsFromServer() : Promise<Artifact[]>
     const artifactArray : Artifact[] = data.map((p: any) => ({
         artifactID: p.artifact_id,
         artifactKey: p.artifact_key,
+        fileName: p.file_name,
+        fileSize: p.size,
         creationTime: p.creation_time
     }));
 

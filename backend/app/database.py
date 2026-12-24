@@ -95,13 +95,13 @@ def temporary_artifact_status(temporary_id: int, status: str):
         else:
             raise ValueError("Invalid status")
 
-def get_artifact_key_from_temporary_id(temporary_id: int) -> str:
+def get_artifact_details_from_temporary_id(temporary_id: int) -> TemporaryArtifact:
     with database_core.SessionLocal() as session:
         result = get_artifact_from_temporary_id(session, temporary_id)
         if result is None:
             raise LookupError("No temporary artifact found with the given temporary_id")
         else:
-            return result.artifact_key
+            return result
 
 # Deletes all the expired-uncompleted entires from temporary_artifacts table
 def temporary_artifact_expired_cleanup(session):
@@ -116,7 +116,7 @@ def temporary_artifact_expired_cleanup(session):
     session.flush()
 
 # Returns: temporary id
-def create_temporary_artifact(artifact_key: str) -> int:
+def create_temporary_artifact(artifact_key: str, file_name: str, size: int) -> int:
     with database_core.SessionLocal() as session:
         temporary_artifact_expired_cleanup(session)
         stmt = (select(TemporaryArtifact)
@@ -139,16 +139,24 @@ def create_temporary_artifact(artifact_key: str) -> int:
         result = session.execute(stmt).scalar_one_or_none()
         if result is not None:
             raise ValueError("Uncompleted temporary artifact with the same key already exists, wait some time")
-        new_row = TemporaryArtifact(artifact_key=artifact_key)
+        new_row = TemporaryArtifact(
+            artifact_key=artifact_key,
+            file_name=file_name,
+            size=size
+        )
         session.add(new_row)
         session.commit()
         return new_row.temporary_id
 
 # NOTE: temporary_artifact_status(temporary_id, "completed") must be called before calling this function
 # OR a precondition check must be added to ensure only completed uploads must be turned into artifacts
-def create_artifact(artifact_key: str) -> Artifact:
+def create_artifact(artifact_details: TemporaryArtifact) -> Artifact:
     with database_core.SessionLocal() as session:
-        new_row = Artifact(artifact_key=artifact_key)
+        new_row = Artifact(
+            artifact_key=artifact_details.artifact_key, 
+            file_name=artifact_details.file_name,
+            size=artifact_details.size
+        )
         session.add(new_row)
         session.commit()
         return new_row

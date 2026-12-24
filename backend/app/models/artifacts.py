@@ -21,6 +21,17 @@ class Artifact(database_core.Base):
         nullable=False
     )
 
+    file_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False
+    )
+
+    # Size in number of bytes
+    size: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False
+    )
+
     creation_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -40,6 +51,17 @@ class TemporaryArtifact(database_core.Base):
     artifact_key: Mapped[str] = mapped_column(
         String(100),
         unique=True,
+        nullable=False
+    )
+
+    file_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False
+    )
+
+    # Size in number of bytes
+    size: Mapped[int] = mapped_column(
+        Integer,
         nullable=False
     )
 
