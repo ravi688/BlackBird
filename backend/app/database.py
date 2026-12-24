@@ -173,6 +173,15 @@ def get_artifacts() -> list[Artifact]:
         else:
             return artifacts
 
+def get_artifact_from_id(artifact_id: int) -> Artfact:
+    with database_core.SessionLocal() as session:
+        stmt = select(Artifact).where(Artifact.artifact_id == artifact_id)
+        result = session.execute(stmt).scalar_one_or_none()
+        if result is None:
+            raise LookupError("No artifact found with the given artifact id")
+        else:
+            return result
+
 # Params:
 #   model: Hardware model name in string format
 #   desc: small description about the hardware model

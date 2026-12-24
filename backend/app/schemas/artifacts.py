@@ -37,3 +37,9 @@ class ArtifactData(BaseModel):
 
 class UploadCompleteResponse(ArtifactData):
     pass
+
+class ArtifactDownloadResponse(BaseModel):
+    download_url: str
+    file_name: str
+    size: int
+    expires_in: int

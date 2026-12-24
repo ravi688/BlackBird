@@ -13,7 +13,8 @@ from app.schemas.artifacts import (
     UploadAliveRequest,
     UploadCompleteRequest,
     UploadCompleteResponse,
-    ArtifactData
+    ArtifactData,
+    ArtifactDownloadResponse
     )
 
 from app import auth
@@ -91,3 +92,18 @@ def get_artifact_list():
         for item in result
     ]
     return artifacts
+
+@router.get("/{artifact_id}/download", response_model=ArtifactDownloadResponse)
+def download(artifact_id: int):
+    try:
+        artifact = database.get_artifact_from_id(artifact_id)
+        expires_in: int = 600
+        download_url = objectstorage.generate_presigned_url_for_download(artifact.artifact_key, expires_in)
+    except LookupError as e:
+        raise HTTPException(status_code=403, detail=f"{e}")
+    return ArtifactDownloadResponse(
+        download_url = download_url,
+        file_name = artifact.file_name,
+        size = artifact.size,
+        expires_in = expires_in
+    )
