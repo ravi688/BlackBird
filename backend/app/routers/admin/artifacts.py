@@ -12,7 +12,8 @@ from app.schemas.artifacts import (
     ArtifactCreateResponse,
     UploadAliveRequest,
     UploadCompleteRequest,
-    UploadCompleteResponse
+    UploadCompleteResponse,
+    ArtifactData
     )
 
 from app import auth
@@ -66,3 +67,19 @@ def upload_complete(request: UploadCompleteRequest):
         artifact_key = result.artifact_key,
         creation_time = str(result.creation_time)
     )
+
+@router.get("/list", response_model=list[ArtifactData])
+def get_artifact_list():
+    try:
+        result = database.get_artifacts()
+    except ValueError as e:
+        raise HTTPException(status_code=403, detail=f"{e}")
+    artifacts = [
+        {
+            "artifact_id" : item.artifact_id,
+            "artifact_key" : item.artifact_key,
+            "creation_time" : str(item.creation_time)
+        }
+        for item in result
+    ]
+    return artifacts

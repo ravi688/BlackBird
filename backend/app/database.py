@@ -154,6 +154,18 @@ def create_artifact(artifact_key: str) -> Artifact:
         return new_row
 
 # Params:
+#   None
+# Returns: list of all the hardware model details from the hardware models table
+def get_artifacts() -> list[Artifact]:
+    with database_core.SessionLocal() as session:
+        stmt = select(Artifact)
+        artifacts = session.execute(stmt).scalars().all()
+        if artifacts is None:
+            raise ValueError("Failed to get artifacts list")
+        else:
+            return artifacts
+
+# Params:
 #   model: Hardware model name in string format
 #   desc: small description about the hardware model
 # Returns: id, an integer value

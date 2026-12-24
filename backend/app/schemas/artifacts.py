@@ -21,10 +21,13 @@ class UploadAliveRequest(BaseModel):
 class UploadCompleteRequest(BaseModel):
     temporary_id: int
 
-class UploadCompleteResponse(BaseModel):
+class ArtifactData(BaseModel):
     # Unique ID
     artifact_id: int
     # Unique string
     artifact_key: str
     # Creation time of the artifact (after upload has been finished)
     creation_time: str
+
+class UploadCompleteResponse(ArtifactData):
+    pass
