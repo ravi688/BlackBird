@@ -1,4 +1,39 @@
 
+export interface ArtifactDownloadDetails {
+    downloadURL: string;
+    fileName: string;
+    // number of bytes
+    fileSize: number,
+    // seconds
+    expiresIn: number;
+}
+
+export async function getArtifactDownloadDetailsFromServer(artifactID: number): Promise<ArtifactDownloadDetails> {
+    const response = await fetch(`/api/admin/artifacts/${artifactID}/download`, {
+        method: "GET",
+        headers: {
+            "Content-Type" : "application/json"
+        },
+        credentials: "include"
+    });
+
+    if (response.status == 401) {
+        throw new Error("Invalid credentails");
+    }
+
+    if (!response.ok) {
+        throw new Error((await response.json()).detail);
+    }
+
+    const data = await response.json();
+    return {
+        downloadURL: data.download_url,
+        fileName: data.file_name,
+        fileSize: data.size,
+        expiresIn: data.expires_in
+    } as ArtifactDownloadDetails;
+}
+
 export interface Artifact {
     artifactID: number;
     artifactKey: string;

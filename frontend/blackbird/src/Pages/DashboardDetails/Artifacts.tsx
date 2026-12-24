@@ -8,28 +8,20 @@ import FileInput from '../../components/FileInput/FileInput.tsx';
 
 import {
 	createArtifactToServer,
-	getArtifactsFromServer
+	getArtifactsFromServer,
+	getArtifactDownloadDetailsFromServer
 } from '../../API/Artifacts.tsx';
 
-import type { Artifact } from '../../API/Artifacts.tsx';
+import type {
+	ArtifactDownloadDetails,
+	Artifact
+} from '../../API/Artifacts.tsx';
 
 import './Models.css';
 
 interface NewArtifactData {
 	file: File | undefined;
 	artifactKey: string;
-}
-
-interface ArtifactDownloadDetails {
-	downloadUrl: string;
-	filename: string;
-}
-
-async function getArtifactDownloadDetailsFromServer(_artifactID: number): Promise<ArtifactDownloadDetails> {
-	return {
-		downloadUrl: "https://mirror.clarkson.edu/linuxmint-images/stable/27/linuxmint-27-cinnamon-64bit.iso",
-		filename: "linuxmint-27-cinnamon-64bit.iso"
-	};
 }
 
 function validateInput(artifactData: NewArtifactData) : boolean {
@@ -114,8 +106,8 @@ export default function Artifacts() {
 
         	// 2. Create temporary anchor element
 			const anchor = document.createElement("a");
-			anchor.href = data.downloadUrl;
-			anchor.download = data.filename;
+			anchor.href = data.downloadURL;
+			anchor.download = data.fileName;
 
 			// 3. Trigger browser download
 			document.body.appendChild(anchor);
