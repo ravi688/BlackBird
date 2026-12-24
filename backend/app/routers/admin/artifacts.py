@@ -8,9 +8,11 @@ from fastapi import (
 )
 
 from app.schemas.artifacts import (
-    UploadRequest,
-    UploadResponse,
-    UploadStatusRequest
+    ArtifactCreateRequest,
+    ArtifactCreateResponse,
+    UploadAliveRequest,
+    UploadCompleteRequest,
+    UploadCompleteResponse
     )
 
 from app import auth
@@ -22,33 +24,45 @@ router = APIRouter(
 	)
 
 
-import uuid
 from app import database
 from app import objectstorage
 
-def generate_object_id_and_key(filename: str) -> tuple[str, str]:
-    id = str(uuid.uuid7())
-    key = f"{id}.{filename}"
-    return id, key
-
-@router.post("/upload", response_model=UploadResponse)
-def upload(request: UploadRequest):
-    object_id, object_key = generate_object_id_and_key(request.filename)
-    expires_in: int = 600
-    upload_url = objectstorage.generate_presigned_url_for_upload(object_key, expires_in)
-    database.add_file_upload_status(object_id, object_key, status="pending")
-    return UploadResponse(
-        object_id = object_id,
+@router.post("/create", response_model=ArtifactCreateResponse)
+def create(request: ArtifactCreateRequest):
+    try:
+        # Create an entry in a scratch table, and get a temporary id
+        temporary_id: int = database.create_temporary_artifact(request.artifact_key)
+        expires_in: int = 600
+        upload_url = objectstorage.generate_presigned_url_for_upload(request.artifact_key, expires_in)
+    except (ValueError, LookupError) as e:
+        raise HTTPException(status_code=403, detail=f"{e}")
+    return ArtifactCreateResponse(
+        temporary_id = temporary_id,
         upload_url = upload_url,
-        object_key = object_key,
         expires_in = expires_in
     )
 
-@router.post("/upload-status")
-def upload_status(request: UploadStatusRequest):
+@router.post("/upload-alive")
+def upload_alive(request: UploadAliveRequest):
     try:
-        database.update_file_upload_status(request.object_id, status=request.status)
-    except Exception as e:
-        raise HTTPException(status_code=404, detail=f"{e}")
+        database.temporary_artifact_status(request.temporary_id, "alive")
+    except (ValueError, LookupError) as e:
+        raise HTTPException(status_code=403, detail=f"{e}")
     return { "message" : "ok" }
 
+@router.post("/upload-complete", response_model=UploadCompleteResponse)
+def upload_complete(request: UploadCompleteRequest):
+    try:
+        artifact_key = database.get_artifact_key_from_temporary_id(request.temporary_id)
+        # verify the uploaded file for existence on the object storage before proceeding
+        if not objectstorage.ensure_file_existence(artifact_key):
+            raise ValueError("File hasn't been uploaded correctly")
+        database.temporary_artifact_status(request.temporary_id, "completed")
+        result = database.create_artifact(artifact_key)
+    except (ValueError, LookupError) as e:
+        raise HTTPException(status_code=403, detail=f"{e}")
+    return UploadCompleteResponse(
+        artifact_id = result.artifact_id,
+        artifact_key = result.artifact_key,
+        creation_time = str(result.creation_time)
+    )

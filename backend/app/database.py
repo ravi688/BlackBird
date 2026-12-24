@@ -1,13 +1,13 @@
-from sqlalchemy import select, update, delete
+from sqlalchemy import select, update, delete, func, text, and_
 
 from app import database_core
 from app.models.distribution_package_registry import DistributionPackageRegistry
-from app.models.file_upload_status import FileUploadStatus
 from app.models.hardware_models import HardwareModel
 from app.models.compatibility_groups import CompatibilityGroup
 from app.models.distribution_package_registry import DistributionPackageRegistry
 from app.models.latest_distribution_packages import LatestDistributionPackage
 from app.models.compatibility_group_mappings import CompatibilityGroupMapping
+from app.models.artifacts import TemporaryArtifact, Artifact
 
 def get_model_id_from_name(session, model_name: str) -> int | None:
     stmt = select(HardwareModel.id).where(HardwareModel.model_name == model_name)
@@ -62,50 +62,96 @@ def get_firmware_object_key(model: str, version: str) -> str:
         object_key = get_firmware_object_key_from_id(session, package.firmware_object_id)
         return object_key
 
-def add_file_upload_status(object_id: str, object_key: str, status: str):
+
+def get_artifact_from_temporary_id(session, temporary_id: int):
+    stmt = (select(TemporaryArtifact)
+            .where(TemporaryArtifact.temporary_id == temporary_id))
+    result = session.execute(stmt).scalar_one_or_none()
+    return result
+
+# Returns true if artifact upload has been expired
+def temporary_artifact_status(temporary_id: int, status: str):
     with database_core.SessionLocal() as session:
-        new_row = FileUploadStatus(
-            object_id=object_id,
-            object_key=object_key,
-            status=status
-            )
+        result = get_artifact_from_temporary_id(session, temporary_id)
+        if result is None:
+            raise LookupError("No temporary artifact found with the given temporary_id")
+        if result.is_completed:
+            raise ValueError("Artifact upload completed. No need for more status updates")
+        if status == "alive":
+            current_time = func.now()
+            elapsed = session.scalar(
+                select(current_time - result.last_update_time
+                        >= text("INTERVAL '1 second'")
+                    )
+                )
+            if elapsed:
+                raise ValueError("Artifact has been expired")
+            else:
+                result.last_update_time = current_time
+                session.commit()
+        elif status == "completed":
+            result.is_completed = True
+            session.commit()
+        else:
+            raise ValueError("Invalid status")
+
+def get_artifact_key_from_temporary_id(temporary_id: int) -> str:
+    with database_core.SessionLocal() as session:
+        result = get_artifact_from_temporary_id(session, temporary_id)
+        if result is None:
+            raise LookupError("No temporary artifact found with the given temporary_id")
+        else:
+            return result.artifact_key
+
+# Deletes all the expired-uncompleted entires from temporary_artifacts table
+def temporary_artifact_expired_cleanup(session):
+    current_time = func.now()
+    stmt = (delete(TemporaryArtifact)
+            .where(and_(
+                current_time - TemporaryArtifact.last_update_time
+                >= text("INTERVAL '1 second'"),
+                TemporaryArtifact.is_completed != True)
+            ))
+    session.execute(stmt)
+    session.flush()
+
+# Returns: temporary id
+def create_temporary_artifact(artifact_key: str) -> int:
+    with database_core.SessionLocal() as session:
+        temporary_artifact_expired_cleanup(session)
+        stmt = (select(TemporaryArtifact)
+                .where(
+                    and_(
+                        TemporaryArtifact.artifact_key == artifact_key,
+                        TemporaryArtifact.is_completed == True
+                    )
+                ))
+        result = session.execute(stmt).scalar_one_or_none()
+        if result is not None:
+            raise ValueError("Artifact Key is not unique, an artifact (completed) already exists with the same key")
+        stmt = (select(TemporaryArtifact)
+                .where(
+                    and_(
+                        TemporaryArtifact.artifact_key == artifact_key,
+                        TemporaryArtifact.is_completed == False
+                    )
+                ))
+        result = session.execute(stmt).scalar_one_or_none()
+        if result is not None:
+            raise ValueError("Uncompleted temporary artifact with the same key already exists, wait some time")
+        new_row = TemporaryArtifact(artifact_key=artifact_key)
         session.add(new_row)
         session.commit()
-        return
+        return new_row.temporary_id
 
-def remove_file_upload_status(object_id: str):
+# NOTE: temporary_artifact_status(temporary_id, "completed") must be called before calling this function
+# OR a precondition check must be added to ensure only completed uploads must be turned into artifacts
+def create_artifact(artifact_key: str) -> Artifact:
     with database_core.SessionLocal() as session:
-        statement = delete(FileUploadStatus).where(FileUploadStatus.object_id == object_id)
-        result = session.execute(statement)
+        new_row = Artifact(artifact_key=artifact_key)
+        session.add(new_row)
         session.commit()
-
-        if result.rowcount == 0:
-            raise LookupError("No row found with that object_id.")
-
-        return
-
-def update_file_upload_status(object_id: str, status: str):
-    with database_core.SessionLocal() as session:
-        statement = update(FileUploadStatus).where(FileUploadStatus.object_id == object_id).values(status=status)
-        result = session.execute(statement)
-        session.commit()
-
-        if result.rowcount == 0:
-            raise LookupError("No row found with that object_id.")
-
-        return
-
-# Params:
-#   object_id: id of the file object
-# Returns: true if the file's upload status is marked as 'complete', otherwise returns false
-def check_file_upload_finished(object_id: str) -> bool:
-    with database_core.SessionLocal() as session:
-        stmt = select(FileUploadStatus).where(FileUploadStatus.object_id == object_id)
-        row = session.execute(stmt).scalar_one_or_none()
-        if row is None:
-            raise LookupError("No row found with that object_id.")
-        else:
-            return row.status == "complete"
+        return new_row
 
 # Params:
 #   model: Hardware model name in string format
