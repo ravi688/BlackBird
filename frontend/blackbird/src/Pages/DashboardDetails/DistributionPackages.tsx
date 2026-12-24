@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 
+import SearchBar from '../../components/SearchBar/SearchBar.tsx';
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
 import {
@@ -61,7 +62,6 @@ export default function DistributionPackages() {
 	const [ packageStats, setPackageStats ] = useState<Map<number, DistributionPackageStats>>(new Map());
 
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
-	const [ searchPackageName, setSearchPackageName ] = useState<string>("");
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
 	const [ selectedPackageInfo, setSelectedPackageInfo ] = useState<DistributionPackageInfo | null>(null);
 
@@ -155,17 +155,12 @@ export default function DistributionPackages() {
 			<HorizontalPaneContainer>
 				<HorizontalLeftPane title="Distribution Packages">
 					<div className="dp-buttons-input-container">
-						<button className="dp-search-button midsized-button" onClick={() => { onCreateClick(); }}>Create</button>
-						<div className="dp-search-bar-container">
-							<input className="dp-search-input"
-								type="text"
-								value={searchPackageName}
-								onChange={(e) => setSearchPackageName(e.target.value)}
-								placeholder="Search by Group Name"
-							/>
-							<button className="dp-search-button">Search</button>
-						</div>
-
+						<button className="dp-create-button midsized-button" onClick={() => { onCreateClick(); }}>Create</button>
+						<SearchBar
+							placeholder="Search by Group Name"
+							submitLabel="Search"
+							onSubmit={(groupName: string) => { console.log("Group Name to search: ", groupName); }}
+						/>
 					</div>
 					<div className="dp-table-container">
 						<div className="dp-scroll-container">
