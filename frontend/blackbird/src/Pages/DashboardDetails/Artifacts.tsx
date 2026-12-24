@@ -6,13 +6,14 @@ import WizardWindow from '../../components/WizardWindow/WizardWindow.tsx';
 import InputField from '../../components/InputField/InputField.tsx';
 import FileInput from '../../components/FileInput/FileInput.tsx';
 
-import './Models.css';
+import {
+	createArtifactToServer
+	// getArtifactsFromServer
+} from '../../API/Artifacts.tsx';
 
-interface Artifact {
-	artifactID: number;
-	artifactKey: string;
-	creationTime: string;
-}
+import type { Artifact } from '../../API/Artifacts.tsx';
+
+import './Models.css';
 
 interface NewArtifactData {
 	file: File | undefined;
@@ -26,14 +27,6 @@ async function getArtifactsFromServer(): Promise<Artifact[]> {
     	creationTime: new Date().toISOString()
 	}));
 	return artifacts;
-}
-
-async function createArtifactToServer(_file: File, artifactKey: string): Promise<Artifact> {
-	return {
-		artifactID: 34234,
-		artifactKey: artifactKey,
-		creationTime: new Date().toISOString()
-	}
 }
 
 interface ArtifactDownloadDetails {
@@ -94,7 +87,11 @@ export default function Artifacts() {
 		if (!isValid) {
 			throw new Error("Input data is invalid");
 		}
-		await createArtifactToServer(newArtifactData.file!, newArtifactData.artifactKey);
+		const response = await createArtifactToServer({
+			file: newArtifactData.file!,
+			artifactKey: newArtifactData.artifactKey
+		});
+		console.log('Artifact Created: ', response);
 		// Success
 		setIsCreateArtifact(false);
 		// Re-populate the Models
