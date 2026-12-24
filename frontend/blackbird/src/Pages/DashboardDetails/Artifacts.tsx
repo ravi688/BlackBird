@@ -7,8 +7,8 @@ import InputField from '../../components/InputField/InputField.tsx';
 import FileInput from '../../components/FileInput/FileInput.tsx';
 
 import {
-	createArtifactToServer
-	// getArtifactsFromServer
+	createArtifactToServer,
+	getArtifactsFromServer
 } from '../../API/Artifacts.tsx';
 
 import type { Artifact } from '../../API/Artifacts.tsx';
@@ -18,15 +18,6 @@ import './Models.css';
 interface NewArtifactData {
 	file: File | undefined;
 	artifactKey: string;
-}
-
-async function getArtifactsFromServer(): Promise<Artifact[]> {
-	const artifacts: Artifact[] = Array.from({ length: 20 }, (_, index) => ({
-    	artifactID: (index + 1),
-    	artifactKey: `artifact-${index + 1}`,
-    	creationTime: new Date().toISOString()
-	}));
-	return artifacts;
 }
 
 interface ArtifactDownloadDetails {
