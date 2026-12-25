@@ -1,0 +1,8 @@
+.table-container {
+    max-height: 250px;
+}
+
+.table-scroll-container {
+    max-height: inherit;
+    overflow-y: auto;
+}

@@ -59,3 +59,34 @@ button:hover {
 	background-color: #debdc7;
 	color: #9ea8ba;
 }
+
+.fit-to-parent-flex-column-container {
+    display: flex;
+    flex-direction: column;
+}
+
+.center-align-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.submit-button {
+    background-color: #84a4f5;
+    box-shadow: 0px 1px 3px #2a5ad1;
+
+    &:hover
+    {
+        background-color: #a2bbfa;
+    }
+    &:active
+    {
+        background-color: #b0c4f7;
+    }   
+}
+
+.submit-button:disabled {
+    background-color: #d7e4fc;
+    color: #9ea8ba;
+}
+

@@ -9,6 +9,8 @@ import {
 	HorizontalRightPane
 } from '../../components/HorizontalPane/HorizontalPane.tsx';
 
+import DistributionPackageCreateWizard from './DistributionPackageCreateWizard.tsx';
+
 import './DistributionPackages.css';
 
 interface DistributionPackageInfo {
@@ -64,6 +66,7 @@ export default function DistributionPackages() {
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
 	const [ selectedPackageInfo, setSelectedPackageInfo ] = useState<DistributionPackageInfo | null>(null);
+	const [ isCreate, setIsCreate ] = useState<boolean>(false);
 
 	async function PopulateDistributionPackages() {
 		try {
@@ -101,6 +104,7 @@ export default function DistributionPackages() {
 	};
 
 	const onCreateClick = () => {
+		setIsCreate(true);
 	}
 
 	const getSelectedStats = (): DistributionPackageStats | undefined => {
@@ -150,7 +154,11 @@ export default function DistributionPackages() {
 				 }
                 },
             ];
-	return (
+	return (isCreate ?
+		<div className="dp-container">
+			<DistributionPackageCreateWizard />
+		</div>
+		:
 		<div className="dp-container">
 			<HorizontalPaneContainer>
 				<HorizontalLeftPane title="Distribution Packages">
