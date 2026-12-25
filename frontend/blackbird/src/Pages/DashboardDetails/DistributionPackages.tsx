@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 
+import SearchBar from '../../components/SearchBar/SearchBar.tsx';
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
 import {
@@ -8,15 +9,37 @@ import {
 	HorizontalRightPane
 } from '../../components/HorizontalPane/HorizontalPane.tsx';
 
-import './DistributionPackages.css';
+import DistributionPackageCreateWizard from './DistributionPackageCreateWizard.tsx';
 
-interface DistributionPackageInfo {
-	packageID: number;
-	targetGroup: string;
-	version: string;
-	creationTime: string;
-	description: string;
-}
+import {
+	createDistributionPackageOnServer,
+	getDistributionPackagesFromServer
+} from '../../API/DistributionPackages.tsx';
+
+import type {
+	NewDistributionPackageData,
+	DistributionPackage
+} from '../../API/DistributionPackages.tsx';
+
+
+import {
+ 	getGroupsFromServer,
+} from '../../API/CompatibilityGroups.tsx';
+
+import type {
+	CompatibilityGroup
+} from '../../API/CompatibilityGroups.tsx';
+
+import {
+ 	getArtifactsFromServer,
+} from '../../API/Artifacts.tsx';
+
+import type {
+	Artifact
+} from '../../API/Artifacts.tsx';
+
+
+import './DistributionPackages.css';
 
 type Status = "Live" | "Deployed" | "Aborted";
 
@@ -41,36 +64,52 @@ async function getDistributionPackageStatsFromServer(packageIDs: Array<number>) 
 	}, new Map<number, DistributionPackageStats>());
 }
 
-async function getDistributionPackageInfosFromServer(): Promise<DistributionPackageInfo[]> {
-    return Array.from({ length: 40 }, (_, index) => ({
-        packageID: index,
-        targetGroup: "HB-IPKVM-R1",
-        version: "v1.0.1",
-        creationTime: "07:05, 03/11/2026",
-        description: "Various fixes related to encoding performance"
-    } as DistributionPackageInfo));
+function getGroupNameByID(groups: CompatibilityGroup[], groupID: number): string {
+	const group = groups.find(g => g.groupID == groupID);
+	if(group == undefined)
+		return "";
+	return group.groupName;
 }
 
-function prepareNiceDPInfo(packageInfo: DistributionPackageInfo) {
-	return `${packageInfo.packageID}/${packageInfo.targetGroup}/${packageInfo.version}`;
+function prepareNiceDPInfo(groups: CompatibilityGroup[], packageInfo: DistributionPackage) {
+	const groupName = getGroupNameByID(groups, packageInfo.groupID);
+	return `${packageInfo.packageID}/${groupName}/${packageInfo.version}`;
+}
+
+function validateString(value: string) {
+	const containsWhitespace = /\s/.test(value);
+	const isEmpty = value == "";
+	return !containsWhitespace && !isEmpty
+}
+
+function validateSummary(value: string) {
+	return value != "";
+}
+
+function validateNewPackageData(newPackageData: NewDistributionPackageData): boolean {
+	return validateString(newPackageData.priority)
+	&& validateString(newPackageData.version)
+	&& validateSummary(newPackageData.summary);
 }
 
 export default function DistributionPackages() {
 
-	const [ packageInfos, setPackageInfos ] = useState<DistributionPackageInfo[]>([]);
+	const [ packageInfos, setPackageInfos ] = useState<DistributionPackage[]>([]);
 	const [ packageStats, setPackageStats ] = useState<Map<number, DistributionPackageStats>>(new Map());
 
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
-	const [ searchPackageName, setSearchPackageName ] = useState<string>("");
 	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
-	const [ selectedPackageInfo, setSelectedPackageInfo ] = useState<DistributionPackageInfo | null>(null);
+	const [ selectedPackageInfo, setSelectedPackageInfo ] = useState<DistributionPackage | null>(null);
+	const [ isCreate, setIsCreate ] = useState<boolean>(false);
 
 	async function PopulateDistributionPackages() {
 		try {
-			const dpInfos = await getDistributionPackageInfosFromServer();
-			const upstreamDPInfos : DistributionPackageInfo[]= dpInfos.map((d) => ({
+			const dpInfos = await getDistributionPackagesFromServer();
+			const upstreamDPInfos : DistributionPackage[]= dpInfos.map((d) => ({
                                                 packageID: d.packageID,
-                                                targetGroup: d.targetGroup,
+                                                groupID: d.groupID,
+                                                artifactID: d.artifactID,
+                                                priority: d.priority,
                                                 version: d.version,
                                                 creationTime: d.creationTime,
                                                 description: d.description
@@ -101,6 +140,7 @@ export default function DistributionPackages() {
 	};
 
 	const onCreateClick = () => {
+		setIsCreate(true);
 	}
 
 	const getSelectedStats = (): DistributionPackageStats | undefined => {
@@ -122,7 +162,64 @@ export default function DistributionPackages() {
 		}
 	}
 
-	const columns: ColumnDescription<DistributionPackageInfo>[] = [
+	const handleDistributionPackageCreate = async (newPackageData: NewDistributionPackageData) => {
+		if(!validateNewPackageData(newPackageData))
+			throw Error("Invalid Input");
+		const result = await createDistributionPackageOnServer({
+			groupID: newPackageData.groupID,
+			artifactID: newPackageData.artifactID,
+			priority: newPackageData.priority,
+			version: newPackageData.version,
+			summary: newPackageData.summary
+		});
+		console.log("Created package: ", result);
+		setIsCreate(false);
+		PopulateDistributionPackages();
+	}
+
+
+	const [ groups, setGroups ] = useState<CompatibilityGroup[]>([]);
+	const [ artifacts, setArtifacts ] = useState<Artifact[]>([]);
+
+	async function PopulateGroups() {
+		try {
+			const result = await getGroupsFromServer();
+			const upstreamGroups : CompatibilityGroup[]= result.map((d) => ({
+                                                groupID: d.groupID,
+                                                groupName: d.groupName,
+                                                description: d.description,
+                                            }));
+			setGroups(upstreamGroups);
+		} catch(err) {
+			console.log(err);
+		}
+	}
+
+	useEffect(() => {
+		PopulateGroups();
+	}, []);
+
+	async function PopulateArtifacts() {
+		try {
+			const result = await getArtifactsFromServer();
+			const upstreamArtifacts : Artifact[]= result.map((d) => ({
+                                                artifactID: d.artifactID,
+                                                artifactKey: d.artifactKey,
+                                                fileName: d.fileName,
+                                                fileSize: d.fileSize,
+                                                creationTime: d.creationTime
+                                            }));
+			setArtifacts(upstreamArtifacts);
+		} catch(err) {
+			console.log(err);
+		}
+	}
+
+	useEffect(() => {
+		PopulateArtifacts();
+	}, []);
+
+	const columns: ColumnDescription<DistributionPackage>[] = [
                 { 
                 	name: "Distribution Package",
                 	render: (_value: any,
@@ -130,7 +227,7 @@ export default function DistributionPackages() {
 								_rowIndex: number) => { 
 						return (
 							<div style={{ display: "flex", flexDirection: "column" }}>
-								<label>{prepareNiceDPInfo(row)}</label>
+								<label>{prepareNiceDPInfo(groups, row)}</label>
 								<label>{row.creationTime}</label>
 							</div>
 						)
@@ -150,22 +247,27 @@ export default function DistributionPackages() {
 				 }
                 },
             ];
-	return (
+	return (isCreate ?
+		<div className="dp-container">
+			<DistributionPackageCreateWizard
+				onCreate={handleDistributionPackageCreate}
+				groups={groups}
+				artifacts={artifacts}
+				onGroupFocus={PopulateGroups}
+				onArtifactFocus={PopulateArtifacts}
+			/>
+		</div>
+		:
 		<div className="dp-container">
 			<HorizontalPaneContainer>
 				<HorizontalLeftPane title="Distribution Packages">
 					<div className="dp-buttons-input-container">
-						<button className="dp-search-button midsized-button" onClick={() => { onCreateClick(); }}>Create</button>
-						<div className="dp-search-bar-container">
-							<input className="dp-search-input"
-								type="text"
-								value={searchPackageName}
-								onChange={(e) => setSearchPackageName(e.target.value)}
-								placeholder="Search by Group Name"
-							/>
-							<button className="dp-search-button">Search</button>
-						</div>
-
+						<button className="dp-create-button midsized-button" onClick={() => { onCreateClick(); }}>Create</button>
+						<SearchBar
+							placeholder="Search by Group Name"
+							submitLabel="Search"
+							onSubmit={(groupName: string) => { console.log("Group Name to search: ", groupName); }}
+						/>
 					</div>
 					<div className="dp-table-container">
 						<div className="dp-scroll-container">
@@ -178,13 +280,13 @@ export default function DistributionPackages() {
 						</div>
 					</div>
 				</HorizontalLeftPane>
-				<HorizontalRightPane title={(selectedPackageInfo == null ? "" : prepareNiceDPInfo(selectedPackageInfo) )}>
+				<HorizontalRightPane title={(selectedPackageInfo == null ? "" : prepareNiceDPInfo(groups, selectedPackageInfo) )}>
 					{ selectedPackageInfo !== null && (
 						<div className="package-details-container">
 							<div className="package-info-card-container">
 								<label><b>Update Version</b>: {selectedPackageInfo.version}</label>
 								<label><b>Package ID</b>: {selectedPackageInfo.packageID}</label>
-								<label><b>Affected Compaitiblity Group</b>: {selectedPackageInfo.targetGroup}</label>
+								<label><b>Affected Compaitiblity Group</b>: {getGroupNameByID(groups, selectedPackageInfo.groupID)}</label>
 								<p><b>Description</b>: {selectedPackageInfo.description}</p>
 							</div>
 							<div className="package-stats-card-container">

@@ -369,23 +369,48 @@ def remove_compatibility_group_mappings(group_id: int, model_ids: list[int]) -> 
         session.commit()
         return result.rowcount
 
+def validate_priority(priority: str) -> bool:
+    return priority in [ "High", "Medium", "Low" ]
+
+def is_version_unique_for_group(session, group_id: int, version: str):
+    stmt = select(CompatibilityGroup).where(CompatibilityGroup.id == group_id)
+    result = session.execute(stmt).scalar_one_or_none()
+    if result is None:
+        raise LookupError("No compatibility group exists with the given id")
+    packages = result.distribution_packages
+    found = next((x for x in packages if x.version == version), None)
+    return found == None
+
 def add_distribution_package(
-    object_id: str,
-    group_id: str,
+    group_id: int,
+    artifact_id: int,
     priority: str,
     version: str,
-    description: str) -> int:
+    description: str) -> DistributionPackageRegistry:
     with database_core.SessionLocal() as session:
+        if not validate_priority(priority):
+            raise ValueError("Invalid priority, it can be one of High, Medium, and Low")
+        if not is_version_unique_for_group(session, group_id, version):
+            raise ValueError("Matching version already exists")
         new_row = DistributionPackageRegistry(
-                    compatiblity_group_id=group_id,
-                    firmware_version=version,
+                    group_id=group_id,
+                    artifact_id=artifact_id,
+                    version=version,
                     priority=priority,
-                    firmware_object_id=object_id,
                     description=description
                 )
         session.add(new_row)
         session.commit()
-        return new_row.id
+        return new_row
+
+def get_distribution_packages() -> list[DistributionPackageRegistry]:
+    with database_core.SessionLocal() as session:
+        stmt = select(DistributionPackageRegistry)
+        packages = session.execute(stmt).scalars().all()
+        if packages is None:
+            raise ValueError("Failed to get distribution packages list")
+        else:
+            return packages
 
 def update_latest_distribution_package(group_id: int, package_id: int):
     with database_core.SessionLocal() as session:

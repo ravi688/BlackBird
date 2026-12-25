@@ -4,15 +4,10 @@ import enum
 from sqlalchemy import Enum as SQLAlchemyEnum
 
 from sqlalchemy import String, Text, Integer, DateTime, ForeignKey
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app import database_core
-
-class Priority(enum.Enum):
-    HIGH="High"
-    MEDIUM="Medium"
-    LOW="Low"
 
 class DistributionPackageRegistry(database_core.Base):
     __tablename__ = "distribution_package_registry"
@@ -25,26 +20,27 @@ class DistributionPackageRegistry(database_core.Base):
     )
 
     # Compatibility Group ID
-    compatiblity_group_id: Mapped[int] = mapped_column(
+    group_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("compatibility_groups.id"),
         nullable=False,
         index=True
     )
 
-    firmware_version: Mapped[str] = mapped_column(
+    version: Mapped[str] = mapped_column(
         String(50),
         nullable=False
     )
 
-    priority: Mapped[Priority] = mapped_column(
-        SQLAlchemyEnum(Priority),
+    priority: Mapped[str] = mapped_column(
+        String(10),
         nullable=False,
-        default=Priority.MEDIUM
+        default="Medium"
     )
 
-    firmware_object_id: Mapped[str] = mapped_column(
-        String(512),
+    artifact_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("artifacts.artifact_id"),
         nullable=False
     )
 
@@ -53,9 +49,12 @@ class DistributionPackageRegistry(database_core.Base):
         nullable=False
     )
 
-    updated_at: Mapped[datetime] = mapped_column(
+    creation_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
-        onupdate=func.now(),
         nullable=False
+    )
+
+    compatibility_group: Mapped["CompatibilityGroup"] = relationship(
+        back_populates="distribution_packages"
     )

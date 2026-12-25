@@ -53,7 +53,6 @@ export default function CompatibilityGroups() {
 	const [ addableModels, setAddableModels ] = useState<GroupModelData[]>([]);
 	const [ selectedAddableIds, setSelectedAddableIds ] = useState<Set<number>>(new Set<number>());
 
-	const [ numRowsSelected, setNumRowsSelected] = useState<number>(0);
 	const [ isCreateGroup, setIsCreateGroup ] = useState<boolean>(false);
 	const [ isEditGroup, setIsEditGroup ] = useState<boolean>(false);
 	const [ isAddModel, setIsAddModel ] = useState<boolean>(false);
@@ -121,10 +120,9 @@ export default function CompatibilityGroups() {
 		}
 		else {
 			setSelectedGroup(null);
+			setSelectedModelIds(new Set<number>());
 		}
 		setSelectedIds(selectedRowIndices);
-		setNumRowsSelected(selectedRowIndices.size);
-		setSelectedModelIds(new Set<number>());
 	};
 	const handleOnModelSelectionChange = (selectedRowIndices: Set<number>) =>
 	{
@@ -294,14 +292,14 @@ export default function CompatibilityGroups() {
 							<button
 								className="cancel-delete-button"
 								onClick={onDeleteClick}
-								disabled={numRowsSelected == 0}
+								disabled={selectedIds.size == 0}
 							>
 								Delete
 							</button>
 							<button
 								className="compatibility-groups-search-button"
 								onClick={onEditClick}
-								disabled={numRowsSelected != 1}
+								disabled={selectedIds.size != 1}
 							>
 								Edit
 							</button>
@@ -362,7 +360,7 @@ export default function CompatibilityGroups() {
 					{ selectedGroup == null && (
 						<div className="empty-pane-message-container">
 							<label className="font-style-italic">
-								{ numRowsSelected === 0 ? "No Groups Selected" : "Multiple groups selected" }
+								{ selectedIds.size === 0 ? "No Groups Selected" : "Multiple groups selected" }
 							</label>
 						</div>) }
 				</HorizontalRightPane>
