@@ -7,7 +7,8 @@ from fastapi import (
 )
 from app.schemas.distribution_packages import (
     CDPRequest,
-    CDPResponse
+    CDPResponse,
+    DistributionPackageData
     )
 from app import auth
 
@@ -39,3 +40,22 @@ def create_distribution_package(request: CDPRequest):
                 creation_time=str(result.creation_time),
                 description=result.description
     )
+
+@router.get("/list", response_model=list[DistributionPackageData])
+def get_distribution_package_list():
+    try:
+        packages = database.get_distribution_packages()
+    except ValueError as e:
+        raise HTTPException(status_code=403, detail=f"{e}")
+    return [
+        {
+            "package_id" : item.id,
+            "group_id" : item.group_id,
+            "artifact_id" : item.artifact_id,
+            "priority" : item.priority,
+            "version" : item.version,
+            "creation_time" : str(item.creation_time),
+            "description" : item.description
+        }
+        for item in packages
+    ]

@@ -403,6 +403,15 @@ def add_distribution_package(
         session.commit()
         return new_row
 
+def get_distribution_packages() -> list[DistributionPackageRegistry]:
+    with database_core.SessionLocal() as session:
+        stmt = select(DistributionPackageRegistry)
+        packages = session.execute(stmt).scalars().all()
+        if packages is None:
+            raise ValueError("Failed to get distribution packages list")
+        else:
+            return packages
+
 def update_latest_distribution_package(group_id: int, package_id: int):
     with database_core.SessionLocal() as session:
         stmt = select(LatestDistributionPackage).where(
