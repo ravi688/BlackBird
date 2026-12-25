@@ -1,11 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
-
-import {
- 	getGroupsFromServer,
-} from '../../API/CompatibilityGroups.tsx';
 
 import type {
 	CompatibilityGroup
@@ -15,40 +11,33 @@ import type {
 import './CompatibilityGroupTable.css';
 
 interface CompatibilityGroupTableProps {
-	onGroupSelect: (group: CompatibilityGroup) => void;
+	groups: CompatibilityGroup[];
+	onGroupSelect: (group: CompatibilityGroup | null) => void;
 	searchInput?: string;
 }
 
 export default function CompatibilityGroupTable({
+	groups,
 	onGroupSelect,
 	searchInput=""
-}) {
-	const [ groups, setGroups ] = useState<CompatibilityGroup[]>([]);
+} : CompatibilityGroupTableProps) {
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
 
-	async function PopulateGroups() {
-		try {
-			const result = await getGroupsFromServer();
-			const upstreamGroups : CompatibilityGroup[]= result.map((d) => ({
-                                                groupID: d.groupID,
-                                                groupName: d.groupName,
-                                                description: d.description,
-                                            }));
-                                        setGroups(upstreamGroups);
-		} catch(err) {
-			console.log(err);
-		}
-	}	
-
-	useEffect(() => {
-		PopulateGroups();
-	}, []);
+	const filteredGroups = useMemo(() => {
+		const search = searchInput.toLowerCase();
+		if(!search)
+			return groups;
+		setSelectedIds(new Set<number>());
+		return groups.filter(item =>
+			item.groupName.toLowerCase().startsWith(search)
+		);
+	}, [groups, searchInput]);
 
 	const handleOnSelectionChange = (selectedRowIndices: Set<number>) => 
 	{
 		if(selectedRowIndices.size == 1) {
 			const selectedRowIndex: number = [...selectedRowIndices][0];
-			const group = groups[selectedRowIndex];
+			const group = filteredGroups[selectedRowIndex];
 			onGroupSelect(group);
 		}
 		else {
@@ -65,12 +54,16 @@ export default function CompatibilityGroupTable({
     return (
 		<div className="table-container">
 			<div className="table-scroll-container">
-				<SelectTable
-					onKeyRequire={(row) => row.groupID}
-					onSelectionChange={handleOnSelectionChange}
-					selection={selectedIds}
-					columns={columns} data={groups}
-				/>
+				{ filteredGroups.length > 0 ? (
+					<SelectTable
+						onKeyRequire={(row) => row.groupID}
+						onSelectionChange={handleOnSelectionChange}
+						selection={selectedIds}
+						columns={columns} data={filteredGroups}
+					/>) :
+				(
+					<label>No Match found</label>
+				) }
 			</div>
 		</div>
     );

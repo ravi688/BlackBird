@@ -1,11 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 
 import SelectTable from '../../components/SelectTable/SelectTable.tsx';
 import type { ColumnDescription } from '../../components/SelectTable/SelectTable.tsx';
-
-import {
- 	getArtifactsFromServer,
-} from '../../API/Artifacts.tsx';
 
 import type {
 	Artifact
@@ -15,42 +11,34 @@ import type {
 import './CompatibilityGroupTable.css';
 
 interface ArtifactTableProps {
-	onArtifactSelect: (artifact: Artifact) => void;
+	artifacts: Artifact[];
+	onArtifactSelect: (artifact: Artifact | null) => void;
 	searchInput?: string;
 }
 
 export default function ArtifactTable({
+	artifacts,
 	onArtifactSelect,
 	searchInput=""
-}) {
-	const [ artifacts, setArtifacts ] = useState<Artifact[]>([]);
+} : ArtifactTableProps) {
 	const [ selectedIds, setSelectedIds ] = useState<Set<number>>(new Set<number>());
 
-	async function PopulateGroups() {
-		try {
-			const result = await getArtifactsFromServer();
-			const upstreamArtifacts : Artifact[]= result.map((d) => ({
-                                                artifactID: d.artifactID,
-                                                artifactKey: d.artifactKey,
-                                                fileName: d.fileName,
-                                                fileSize: d.fileSize,
-                                                creationTime: d.creationTime
-                                            }));
-			setArtifacts(upstreamArtifacts);
-		} catch(err) {
-			console.log(err);
-		}
-	}	
-
-	useEffect(() => {
-		PopulateGroups();
-	}, []);
+	const filteredArtifacts = useMemo(() => {
+		const search = searchInput.toLowerCase();
+		if(!search)
+			return artifacts;
+		setSelectedIds(new Set<number>());
+		console.log("Artifact Search: ", search);
+		return artifacts.filter(item =>
+			item.artifactKey.toLowerCase().startsWith(search)
+		);
+	}, [artifacts, searchInput]);
 
 	const handleOnSelectionChange = (selectedRowIndices: Set<number>) => 
 	{
 		if(selectedRowIndices.size == 1) {
 			const selectedRowIndex: number = [...selectedRowIndices][0];
-			const artifact = artifacts[selectedRowIndex];
+			const artifact = filteredArtifacts[selectedRowIndex];
 			onArtifactSelect(artifact);
 		}
 		else {
@@ -69,12 +57,16 @@ export default function ArtifactTable({
     return (
 		<div className="table-container">
 			<div className="table-scroll-container">
-				<SelectTable
-					onKeyRequire={(row) => row.artifactID}
-					onSelectionChange={handleOnSelectionChange}
-					selection={selectedIds}
-					columns={columns} data={artifacts}
-				/>
+				{ filteredArtifacts.length > 0 ? (
+					<SelectTable
+						onKeyRequire={(row) => row.artifactID}
+						onSelectionChange={handleOnSelectionChange}
+						selection={selectedIds}
+						columns={columns} data={filteredArtifacts}
+					/>) :
+				(
+					<label>No Match found</label>
+				) }
 			</div>
 		</div>
     );

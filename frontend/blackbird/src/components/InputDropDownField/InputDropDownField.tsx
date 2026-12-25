@@ -1,8 +1,7 @@
 import React, {
     useState,
     useRef,
-    useEffect,
-    useMemo
+    useEffect
 } from "react";
 
 import './InputDropDownField.css';
@@ -13,6 +12,7 @@ interface InputDropDownFieldProps {
     default?: string | null;
     placeholder?: string;
     onChange: (value: string) => void;
+    onFocus?: () => void;
     children: React.ReactNode
 }
 
@@ -22,6 +22,7 @@ export default function InputDropDownField({
     default: defaultValue = null,
     placeholder = "",
     onChange,
+    onFocus,
     children
 }: InputDropDownFieldProps) {
 
@@ -56,12 +57,6 @@ export default function InputDropDownField({
         };
     }, []);
 
-    // function selectItem(item: T) {
-    //     setInput(item.toString());
-    //     setOpen(false);
-    //     onChange(item);
-    // }
-
     return (
         <div className="input-dropdown-input-group">
         <label>{label}</label>
@@ -78,6 +73,9 @@ export default function InputDropDownField({
                 }}
                 onFocus={() => {
                     setOpen(true);
+                    if(onFocus != undefined) {
+                        onFocus();
+                    }
                 }}
             />
 
