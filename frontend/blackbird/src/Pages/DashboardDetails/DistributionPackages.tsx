@@ -12,7 +12,8 @@ import {
 import DistributionPackageCreateWizard from './DistributionPackageCreateWizard.tsx';
 
 import {
-	createDistributionPackageOnServer
+	createDistributionPackageOnServer,
+	getDistributionPackagesFromServer
 } from '../../API/DistributionPackages.tsx';
 
 import type {
@@ -61,18 +62,6 @@ async function getDistributionPackageStatsFromServer(packageIDs: Array<number>) 
 		} as DistributionPackageStats);
 		return map;
 	}, new Map<number, DistributionPackageStats>());
-}
-
-async function getDistributionPackagesFromServer(): Promise<DistributionPackage[]> {
-    return Array.from({ length: 40 }, (_, index) => ({
-        packageID: index,
-        groupID: index * 2,
-        artifactID: index * 2 + 1,
-        priority: "High",
-        version: "v1.0.1",
-        creationTime: "07:05, 03/11/2026",
-        description: "Various fixes related to encoding performance"
-    } as DistributionPackage));
 }
 
 function prepareNiceDPInfo(packageInfo: DistributionPackage) {
