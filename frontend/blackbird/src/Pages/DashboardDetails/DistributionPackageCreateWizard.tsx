@@ -41,7 +41,9 @@ interface DistributionPackageCreateWizardProps {
 export default function DistributionPackageCreateWizard({
 	onCreate,
 	groups,
-	artifacts
+	artifacts,
+	onGroupFocus,
+	onArtifactFocus
 } : DistributionPackageCreateWizardProps) {
 	const [ groupName, setGroupName ] = useState<string>("");
 	const [ artifactKey, setArtifactKey ] = useState<string>("");
