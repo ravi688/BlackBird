@@ -8,17 +8,9 @@ import SearchBar from '../../components/SearchBar/SearchBar.tsx';
 import CompatibilityGroupTable from './CompatibilityGroupTable.tsx';
 import ArtifactTable from './ArtifactTable.tsx';
 
-import {
- 	getGroupsFromServer,
-} from '../../API/CompatibilityGroups.tsx';
-
 import type {
 	CompatibilityGroup
 } from '../../API/CompatibilityGroups.tsx';
-
-import {
- 	getArtifactsFromServer,
-} from '../../API/Artifacts.tsx';
 
 import type {
 	Artifact
@@ -40,10 +32,16 @@ export type Priority = typeof Priority[keyof typeof Priority];
 
 interface DistributionPackageCreateWizardProps {
 	onCreate: (data: NewDistributionPackageData) => void;
+	groups: CompatibilityGroup[];
+	artifacts: Artifact[];
+	onGroupFocus: () => void;
+	onArtifactFocus: () => void;
 }
 
 export default function DistributionPackageCreateWizard({
-	onCreate
+	onCreate,
+	groups,
+	artifacts
 } : DistributionPackageCreateWizardProps) {
 	const [ groupName, setGroupName ] = useState<string>("");
 	const [ artifactKey, setArtifactKey ] = useState<string>("");
@@ -53,47 +51,6 @@ export default function DistributionPackageCreateWizard({
 	const [ error, setError ] = useState<string | null>(null);
 	const [ groupSearchInput, setGroupSearchInput ] = useState<string>("");
 	const [ artifactSearchInput, setArtifactSearchInput ] = useState<string>("");
-
-	const [ groups, setGroups ] = useState<CompatibilityGroup[]>([]);
-	const [ artifacts, setArtifacts ] = useState<Artifact[]>([]);
-
-	async function PopulateGroups() {
-		try {
-			const result = await getGroupsFromServer();
-			const upstreamGroups : CompatibilityGroup[]= result.map((d) => ({
-                                                groupID: d.groupID,
-                                                groupName: d.groupName,
-                                                description: d.description,
-                                            }));
-			setGroups(upstreamGroups);
-		} catch(err) {
-			console.log(err);
-		}
-	}	
-
-	useEffect(() => {
-		PopulateGroups();
-	}, []);
-
-	async function PopulateArtifacts() {
-		try {
-			const result = await getArtifactsFromServer();
-			const upstreamArtifacts : Artifact[]= result.map((d) => ({
-                                                artifactID: d.artifactID,
-                                                artifactKey: d.artifactKey,
-                                                fileName: d.fileName,
-                                                fileSize: d.fileSize,
-                                                creationTime: d.creationTime
-                                            }));
-			setArtifacts(upstreamArtifacts);
-		} catch(err) {
-			console.log(err);
-		}
-	}	
-
-	useEffect(() => {
-		PopulateArtifacts();
-	}, []);
 
 	return (
 		<div className="fit-to-parent-flex-column-container">
@@ -107,7 +64,7 @@ export default function DistributionPackageCreateWizard({
 					onChange={ (value) => { setGroupName(value); }}
 					onFocus={() => {
 						setGroupSearchInput("");
-						PopulateGroups();
+						onGroupFocus()
 					}}
 					value={groupName}
 				>
@@ -130,7 +87,7 @@ export default function DistributionPackageCreateWizard({
 						onChange={ (value) => { setArtifactKey(value); }}
 						onFocus={() => {
 							setArtifactSearchInput("");
-							PopulateArtifacts();
+							onArtifactFocus();
 						}}
 						value={artifactKey}
 				>

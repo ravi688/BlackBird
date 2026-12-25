@@ -20,6 +20,24 @@ import type {
 	DistributionPackage
 } from '../../API/DistributionPackages.tsx';
 
+
+import {
+ 	getGroupsFromServer,
+} from '../../API/CompatibilityGroups.tsx';
+
+import type {
+	CompatibilityGroup
+} from '../../API/CompatibilityGroups.tsx';
+
+import {
+ 	getArtifactsFromServer,
+} from '../../API/Artifacts.tsx';
+
+import type {
+	Artifact
+} from '../../API/Artifacts.tsx';
+
+
 import './DistributionPackages.css';
 
 type Status = "Live" | "Deployed" | "Aborted";
@@ -162,6 +180,48 @@ export default function DistributionPackages() {
 		PopulateDistributionPackages();
 	}
 
+
+	const [ groups, setGroups ] = useState<CompatibilityGroup[]>([]);
+	const [ artifacts, setArtifacts ] = useState<Artifact[]>([]);
+
+	async function PopulateGroups() {
+		try {
+			const result = await getGroupsFromServer();
+			const upstreamGroups : CompatibilityGroup[]= result.map((d) => ({
+                                                groupID: d.groupID,
+                                                groupName: d.groupName,
+                                                description: d.description,
+                                            }));
+			setGroups(upstreamGroups);
+		} catch(err) {
+			console.log(err);
+		}
+	}
+
+	useEffect(() => {
+		PopulateGroups();
+	}, []);
+
+	async function PopulateArtifacts() {
+		try {
+			const result = await getArtifactsFromServer();
+			const upstreamArtifacts : Artifact[]= result.map((d) => ({
+                                                artifactID: d.artifactID,
+                                                artifactKey: d.artifactKey,
+                                                fileName: d.fileName,
+                                                fileSize: d.fileSize,
+                                                creationTime: d.creationTime
+                                            }));
+			setArtifacts(upstreamArtifacts);
+		} catch(err) {
+			console.log(err);
+		}
+	}
+
+	useEffect(() => {
+		PopulateArtifacts();
+	}, []);
+
 	const columns: ColumnDescription<DistributionPackage>[] = [
                 { 
                 	name: "Distribution Package",
@@ -192,7 +252,13 @@ export default function DistributionPackages() {
             ];
 	return (isCreate ?
 		<div className="dp-container">
-			<DistributionPackageCreateWizard onCreate={handleDistributionPackageCreate} />
+			<DistributionPackageCreateWizard
+				onCreate={handleDistributionPackageCreate}
+				groups={groups}
+				artifacts={artifacts}
+				onGroupFocus={PopulateGroups}
+				onArtifactFocus={PopulateArtifacts}
+			/>
 		</div>
 		:
 		<div className="dp-container">
