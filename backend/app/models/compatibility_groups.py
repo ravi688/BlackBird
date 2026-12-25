@@ -26,3 +26,8 @@ class CompatibilityGroup(database_core.Base):
         back_populates="compatibility_group",
         cascade="all, delete-orphan"
     )
+
+    distribution_packages: Mapped[list["DistributionPackageRegistry"]] = relationship(
+        back_populates="compatibility_group",
+        cascade="all, delete-orphan"
+    )

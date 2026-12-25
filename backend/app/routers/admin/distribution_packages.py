@@ -17,22 +17,25 @@ router = APIRouter(
     dependencies=[Depends(auth.authenticate_admin)]
     )
 
-@router.post("/create")
-def create_distribution_package(request: CDPRequest, response_model=CDPResponse):
-    if not database.check_file_upload_finished(request.object_id):
-        raise HTTPException(status_code=403, detail="Object is still being uploaded. Wait.")
+@router.post("/create", response_model=CDPResponse)
+def create_distribution_package(request: CDPRequest):
     try:
-        id: int = database.add_distribution_package(
-                    request.object_id,
+        result = database.add_distribution_package(
                     request.group_id,
+                    request.artifact_id,
                     request.priority,
                     request.version,
                     request.description
                 )
-    except ValueError as e:
+        database.update_latest_distribution_package(result.group_id, result.id)
+    except (ValueError, LookupError) as e:
         raise HTTPException(status_code=403, detail=f"{e}")
-    try:
-        database.update_latest_distribution_package(request.group_id, id)
-    except ValueError as e:
-        raise HTTPException(status_code=403, detail=f"{e}")
-    return { "message" : "ok" }
+    return CDPResponse(
+                package_id=result.id,
+                group_id=result.group_id,
+                artifact_id=result.artifact_id,
+                priority=str(result.priority),
+                version=result.version,
+                creation_time=str(result.creation_time),
+                description=result.description
+    )
