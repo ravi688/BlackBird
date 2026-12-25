@@ -64,8 +64,16 @@ async function getDistributionPackageStatsFromServer(packageIDs: Array<number>) 
 	}, new Map<number, DistributionPackageStats>());
 }
 
-function prepareNiceDPInfo(packageInfo: DistributionPackage) {
-	return `${packageInfo.packageID}/${packageInfo.groupID}/${packageInfo.version}`;
+function getGroupNameByID(groups: CompatibilityGroup[], groupID: number): string {
+	const group = groups.find(g => g.groupID == groupID);
+	if(group == undefined)
+		return "";
+	return group.groupName;
+}
+
+function prepareNiceDPInfo(groups: CompatibilityGroup[], packageInfo: DistributionPackage) {
+	const groupName = getGroupNameByID(groups, packageInfo.groupID);
+	return `${packageInfo.packageID}/${groupName}/${packageInfo.version}`;
 }
 
 function validateString(value: string) {
@@ -219,7 +227,7 @@ export default function DistributionPackages() {
 								_rowIndex: number) => { 
 						return (
 							<div style={{ display: "flex", flexDirection: "column" }}>
-								<label>{prepareNiceDPInfo(row)}</label>
+								<label>{prepareNiceDPInfo(groups, row)}</label>
 								<label>{row.creationTime}</label>
 							</div>
 						)
@@ -272,13 +280,13 @@ export default function DistributionPackages() {
 						</div>
 					</div>
 				</HorizontalLeftPane>
-				<HorizontalRightPane title={(selectedPackageInfo == null ? "" : prepareNiceDPInfo(selectedPackageInfo) )}>
+				<HorizontalRightPane title={(selectedPackageInfo == null ? "" : prepareNiceDPInfo(groups, selectedPackageInfo) )}>
 					{ selectedPackageInfo !== null && (
 						<div className="package-details-container">
 							<div className="package-info-card-container">
 								<label><b>Update Version</b>: {selectedPackageInfo.version}</label>
 								<label><b>Package ID</b>: {selectedPackageInfo.packageID}</label>
-								<label><b>Affected Compaitiblity Group</b>: {selectedPackageInfo.groupID}</label>
+								<label><b>Affected Compaitiblity Group</b>: {getGroupNameByID(groups, selectedPackageInfo.groupID)}</label>
 								<p><b>Description</b>: {selectedPackageInfo.description}</p>
 							</div>
 							<div className="package-stats-card-container">
