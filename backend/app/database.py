@@ -173,7 +173,7 @@ def get_artifacts() -> list[Artifact]:
         else:
             return artifacts
 
-def get_artifact_from_id(artifact_id: int) -> Artfact:
+def get_artifact_from_id(artifact_id: int) -> Artifact:
     with database_core.SessionLocal() as session:
         stmt = select(Artifact).where(Artifact.artifact_id == artifact_id)
         result = session.execute(stmt).scalar_one_or_none()
